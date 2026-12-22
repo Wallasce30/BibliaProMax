@@ -24,6 +24,12 @@ servidor. Só sai do aparelho o texto que você enviar para a IA ao gerar algo.
   aplicação, conclusão e oração; o resultado pode ser salvo nos esboços,
   editado e exportado em **PDF** (botão "Gerar PDF", também nos esboços salvos). Na exegese, um botão analisa a referência e sugere
   contexto, palavras no original, estrutura, aplicação e oração.
+- **Cartaz de divulgação** — gerador de imagem do culto/pregação: foto de
+  quem vai ministrar (com zoom e enquadramento), tema, versículo, nome, dia,
+  hora e local, com 6 estilos de fundo (preto dourado, azul profundo, vinho,
+  verde esmeralda, amanhecer e branco clean) e 3 formatos (post quadrado
+  1080×1080, story 1080×1920 e cartaz A4). Prévia ao vivo, download em PNG e
+  compartilhamento. A foto é processada só no dispositivo e não fica salva.
 - **Tema claro/escuro** e funcionamento offline após a primeira visita
   (service worker), com instalação na tela inicial do celular. As funções de
   IA precisam de internet.

@@ -10,6 +10,7 @@ import {
   sermonPrompt,
 } from './ai.js';
 import { generateSermonPDF } from './pdf.js';
+import { POSTER_FORMATS, POSTER_STYLES, drawPoster } from './poster.js';
 
 /* ---------- persistência local (tudo fica no dispositivo) ---------- */
 
@@ -49,6 +50,7 @@ const TABS = [
   { id: 'exegese', label: 'Exegese', icon: '🔍' },
   { id: 'esbocos', label: 'Esboços', icon: '🎙️' },
   { id: 'ia', label: 'IA', icon: '✨' },
+  { id: 'cartaz', label: 'Cartaz', icon: '🎨' },
   { id: 'plano', label: 'Plano', icon: '🗓️' },
 ];
 
@@ -129,6 +131,7 @@ export default function App() {
             onSaveSermon={saveAISermon}
           />
         )}
+        {tab === 'cartaz' && <PosterStudio />}
         {tab === 'plano' && (
           <ReadingPlan plan={plan} planDone={planDone} setPlanDone={setPlanDone} />
         )}
@@ -1132,6 +1135,227 @@ function AIStudio({ aiSettings, setAiSettings, onSaveSermon }) {
             Estudos, esboços e marcações salvos continuam apenas neste dispositivo.
           </p>
         </div>
+      </section>
+    </>
+  );
+}
+
+/* ---------- cartaz de divulgação ---------- */
+
+const DEFAULT_POSTER = {
+  chamada: 'Culto especial',
+  tema: '',
+  versiculo: '',
+  nome: '',
+  data: '',
+  hora: '',
+  local: '',
+  estilo: 'preto-dourado',
+  formato: 'quadrado',
+  zoom: 1,
+  posY: 30,
+};
+
+function PosterStudio() {
+  // Textos/estilo ficam salvos para reaproveitar; a foto NÃO é salva.
+  const [form, setForm] = useLocalStorage('bep:poster', DEFAULT_POSTER);
+  const [photo, setPhoto] = useState(null); // HTMLImageElement em memória
+  const [photoName, setPhotoName] = useState('');
+  const [error, setError] = useState('');
+  const canvasRef = useRef(null);
+  const photoUrlRef = useRef(null);
+
+  const style = POSTER_STYLES.find((s) => s.id === form.estilo) || POSTER_STYLES[0];
+  const format = POSTER_FORMATS.find((f) => f.id === form.formato) || POSTER_FORMATS[0];
+  const set = (key, value) => setForm({ ...form, [key]: value });
+
+  useEffect(() => {
+    if (canvasRef.current) drawPoster(canvasRef.current, { form, style, format, photo });
+  }, [form, style, format, photo]);
+
+  useEffect(() => () => {
+    if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
+  }, []);
+
+  const onPhoto = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setError('Escolha um arquivo de imagem (JPG ou PNG).');
+      return;
+    }
+    setError('');
+    if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
+    const url = URL.createObjectURL(file);
+    photoUrlRef.current = url;
+    const img = new Image();
+    img.onload = () => { setPhoto(img); setPhotoName(file.name); };
+    img.onerror = () => setError('Não consegui abrir essa imagem. Tente outra foto.');
+    img.src = url;
+  };
+
+  const removePhoto = () => {
+    if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
+    photoUrlRef.current = null;
+    setPhoto(null);
+    setPhotoName('');
+  };
+
+  const fileName = () => {
+    const base = (form.tema || 'cartaz-culto')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+      .slice(0, 50) || 'cartaz-culto';
+    return `${base}.png`;
+  };
+
+  const toBlob = () => new Promise((resolve) => {
+    // Redesenha em tamanho real antes de exportar (prévia já está nesse tamanho)
+    drawPoster(canvasRef.current, { form, style, format, photo });
+    canvasRef.current.toBlob(resolve, 'image/png');
+  });
+
+  const download = async () => {
+    const blob = await toBlob();
+    if (!blob) { setError('Não consegui gerar a imagem. Tente de novo.'); return; }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName();
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
+
+  const canShare = typeof navigator !== 'undefined' && !!navigator.share;
+  const share = async () => {
+    const blob = await toBlob();
+    if (!blob) { setError('Não consegui gerar a imagem. Tente de novo.'); return; }
+    const file = new File([blob], fileName(), { type: 'image/png' });
+    if (navigator.canShare && !navigator.canShare({ files: [file] })) {
+      await download();
+      return;
+    }
+    try {
+      await navigator.share({ files: [file], title: form.tema || 'Cartaz do culto' });
+    } catch {
+      /* usuário cancelou o compartilhamento */
+    }
+  };
+
+  return (
+    <>
+      <section className="card form">
+        <h2>🎨 Cartaz de divulgação</h2>
+        <p className="note">
+          Monte o cartaz do culto ou da pregação: anexe a foto de quem vai ministrar,
+          preencha tema, dia, hora e local, escolha um fundo e baixe a imagem pronta
+          para postar ou imprimir. A foto é usada só aqui no seu aparelho — ela não
+          é enviada para nenhum servidor nem fica salva no app.
+        </p>
+
+        <label>
+          Foto de quem vai ministrar
+          <input type="file" accept="image/jpeg,image/png,image/*" onChange={onPhoto} />
+        </label>
+        {photo && (
+          <>
+            <p className="note">
+              Foto anexada: {photoName}{' '}
+              <button type="button" className="btn ghost" onClick={removePhoto}>Remover foto</button>
+            </p>
+            <label>
+              Zoom da foto
+              <input
+                type="range" min="1" max="2.5" step="0.05" value={form.zoom}
+                onChange={(e) => set('zoom', Number(e.target.value))}
+              />
+            </label>
+            <label>
+              Posição vertical da foto (enquadrar o rosto)
+              <input
+                type="range" min="0" max="100" step="1" value={form.posY}
+                onChange={(e) => set('posY', Number(e.target.value))}
+              />
+            </label>
+          </>
+        )}
+
+        <label>
+          Chamada
+          <input value={form.chamada} placeholder="Ex.: Culto especial"
+            onChange={(e) => set('chamada', e.target.value)} />
+        </label>
+        <label>
+          Tema da mensagem
+          <input value={form.tema} placeholder="Ex.: A fé que move montanhas"
+            onChange={(e) => set('tema', e.target.value)} />
+        </label>
+        <label>
+          Versículo de apoio (opcional)
+          <input value={form.versiculo} placeholder="Ex.: Mateus 17:20"
+            onChange={(e) => set('versiculo', e.target.value)} />
+        </label>
+        <label>
+          Nome de quem vai ministrar
+          <input value={form.nome} placeholder="Ex.: Pr. João Silva"
+            onChange={(e) => set('nome', e.target.value)} />
+        </label>
+        <div className="form-grid">
+          <label>
+            Dia
+            <input type="date" value={form.data}
+              onChange={(e) => set('data', e.target.value)} />
+          </label>
+          <label>
+            Hora
+            <input type="time" value={form.hora}
+              onChange={(e) => set('hora', e.target.value)} />
+          </label>
+          <label>
+            Local / igreja
+            <input value={form.local} placeholder="Ex.: Igreja Central — Rua A, 123"
+              onChange={(e) => set('local', e.target.value)} />
+          </label>
+        </div>
+        <div className="form-grid">
+          <label>
+            Estilo de fundo
+            <select value={form.estilo} onChange={(e) => set('estilo', e.target.value)}>
+              {POSTER_STYLES.map((s) => (
+                <option key={s.id} value={s.id}>{s.label}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Formato
+            <select value={form.formato} onChange={(e) => set('formato', e.target.value)}>
+              {POSTER_FORMATS.map((f) => (
+                <option key={f.id} value={f.id}>{f.label}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {error && <p className="ai-error" role="alert">{error}</p>}
+      </section>
+
+      <section className="card">
+        <h2>Prévia</h2>
+        <canvas ref={canvasRef} className="poster-preview" aria-label="Prévia do cartaz" />
+        <div className="row">
+          <button type="button" className="btn primary" onClick={download}>
+            📥 Baixar imagem (PNG)
+          </button>
+          {canShare && (
+            <button type="button" className="btn" onClick={share}>
+              Compartilhar
+            </button>
+          )}
+        </div>
+        <p className="note">
+          A imagem sai em {format.width}×{format.height}px, pronta para WhatsApp,
+          Instagram ou impressão.
+        </p>
       </section>
     </>
   );

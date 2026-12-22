@@ -75,7 +75,7 @@ body { margin: 0; }
   inset: auto 0 0 0;
   z-index: 10;
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(7, 1fr);
   background: color-mix(in srgb, var(--bg-soft) 94%, transparent);
   backdrop-filter: blur(10px);
   border-top: 1px solid var(--border);
@@ -87,15 +87,16 @@ body { margin: 0; }
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 10px 4px 8px;
+  padding: 9px 2px 8px;
   background: none;
   border: 0;
   color: var(--muted);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: 0.68rem;
   cursor: pointer;
+  min-width: 0;
 }
-.tab span { font-size: 1.25rem; line-height: 1; }
+.tab span { font-size: 1.15rem; line-height: 1; }
 .tab.active { color: var(--gold); font-weight: 700; }
 
 @media (min-width: 900px) {
@@ -482,4 +483,24 @@ p { margin: 0 0 12px; }
 }
 @media (max-width: 420px) {
   .brand small { display: none; }
+}
+
+
+/* Cartaz de divulgação */
+.poster-preview {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+.form input[type='range'] {
+  padding: 0;
+  accent-color: var(--accent);
+}
+.form input[type='file'] {
+  padding: 10px 12px;
 }

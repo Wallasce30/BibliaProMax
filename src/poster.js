@@ -1,0 +1,368 @@
+/* Gerador de cartaz de divulgação (culto/pregação) desenhado em Canvas.
+ * Tudo acontece no dispositivo: a foto anexada nunca sai do aparelho. */
+
+export const POSTER_FORMATS = [
+  { id: 'quadrado', label: 'Post quadrado (1080×1080)', width: 1080, height: 1080 },
+  { id: 'story', label: 'Story (1080×1920)', width: 1080, height: 1920 },
+  { id: 'a4', label: 'Cartaz A4 (1240×1754)', width: 1240, height: 1754 },
+];
+
+export const POSTER_STYLES = [
+  {
+    id: 'preto-dourado', label: 'Preto dourado',
+    bg: ['#050505', '#171106', '#000000'], glow: 'rgba(245,197,66,0.35)',
+    accent: '#f5c542', text: '#ffffff', sub: '#e8dcc0', deco: 'rgba(245,197,66,',
+  },
+  {
+    id: 'azul-profundo', label: 'Azul profundo',
+    bg: ['#04122e', '#0a2a63', '#02081a'], glow: 'rgba(96,165,250,0.40)',
+    accent: '#7dd3fc', text: '#ffffff', sub: '#c7ddff', deco: 'rgba(125,211,252,',
+  },
+  {
+    id: 'vinho', label: 'Vinho',
+    bg: ['#2b0510', '#5c0f24', '#17030a'], glow: 'rgba(251,113,133,0.32)',
+    accent: '#fda4af', text: '#fff7f7', sub: '#f3cfd4', deco: 'rgba(253,164,175,',
+  },
+  {
+    id: 'esmeralda', label: 'Verde esmeralda',
+    bg: ['#02180f', '#065f46', '#010d08'], glow: 'rgba(52,211,153,0.35)',
+    accent: '#6ee7b7', text: '#ffffff', sub: '#c9f2df', deco: 'rgba(110,231,183,',
+  },
+  {
+    id: 'amanhecer', label: 'Amanhecer',
+    bg: ['#2e1065', '#9d2c5a', '#f59e0b'], glow: 'rgba(253,224,171,0.45)',
+    accent: '#fde68a', text: '#ffffff', sub: '#ffe9d6', deco: 'rgba(253,230,138,',
+  },
+  {
+    id: 'branco-clean', label: 'Branco clean',
+    bg: ['#ffffff', '#eef0ff', '#dfe4ff'], glow: 'rgba(99,102,241,0.20)',
+    accent: '#4f46e5', text: '#1e1b4b', sub: '#45417d', deco: 'rgba(79,70,229,',
+  },
+];
+
+const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function wrapText(ctx, text, maxWidth) {
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+  const lines = [];
+  let line = '';
+  for (const word of words) {
+    const trial = line ? `${line} ${word}` : word;
+    if (ctx.measureText(trial).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = trial;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+/* Escolhe o maior tamanho de fonte (até maxSize) em que o texto cabe
+ * em no máximo maxLines linhas dentro de maxWidth. */
+function fitFont(ctx, text, { maxWidth, maxSize, minSize, maxLines, weight = 800, style = '' }) {
+  for (let size = maxSize; size >= minSize; size -= 4) {
+    ctx.font = `${style} ${weight} ${size}px ${FONT}`.trim();
+    const lines = wrapText(ctx, text, maxWidth);
+    if (lines.length <= maxLines) return { size, lines };
+  }
+  ctx.font = `${style} ${weight} ${minSize}px ${FONT}`.trim();
+  return { size: minSize, lines: wrapText(ctx, text, maxWidth).slice(0, maxLines) };
+}
+
+function drawBackground(ctx, W, H, style) {
+  const grad = ctx.createLinearGradient(0, 0, W * 0.35, H);
+  grad.addColorStop(0, style.bg[0]);
+  grad.addColorStop(0.55, style.bg[1]);
+  grad.addColorStop(1, style.bg[2]);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Brilho radial no topo (luz vindo de cima)
+  const glow = ctx.createRadialGradient(W / 2, -H * 0.12, 0, W / 2, -H * 0.12, W * 0.95);
+  glow.addColorStop(0, style.glow);
+  glow.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  // Raios de luz sutis a partir do topo central
+  ctx.save();
+  ctx.translate(W / 2, -H * 0.05);
+  for (let i = -4; i <= 4; i += 1) {
+    if (i === 0) continue;
+    ctx.save();
+    ctx.rotate(i * 0.16);
+    const ray = ctx.createLinearGradient(0, 0, 0, H * 0.75);
+    ray.addColorStop(0, `${style.deco}0.10)`);
+    ray.addColorStop(1, `${style.deco}0)`);
+    ctx.fillStyle = ray;
+    ctx.beginPath();
+    ctx.moveTo(-W * 0.018, 0);
+    ctx.lineTo(W * 0.018, 0);
+    ctx.lineTo(W * 0.055, H * 0.75);
+    ctx.lineTo(-W * 0.055, H * 0.75);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // Círculos concêntricos decorativos nos cantos inferiores
+  for (const [cx, cy] of [[-W * 0.12, H * 1.02], [W * 1.12, H * 1.02]]) {
+    for (let r = W * 0.16; r <= W * 0.52; r += W * 0.09) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = `${style.deco}0.13)`;
+      ctx.lineWidth = Math.max(2, W * 0.0035);
+      ctx.stroke();
+    }
+  }
+
+  // Moldura fina interna
+  const m = W * 0.032;
+  ctx.strokeStyle = `${style.deco}0.45)`;
+  ctx.lineWidth = Math.max(2, W * 0.003);
+  roundRect(ctx, m, m, W - m * 2, H - m * 2, W * 0.028);
+  ctx.stroke();
+}
+
+function drawPhoto(ctx, img, x, y, w, h, zoom, posY, accent) {
+  const r = Math.min(w, h) * 0.09;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.45)';
+  ctx.shadowBlur = w * 0.05;
+  ctx.shadowOffsetY = w * 0.018;
+  roundRect(ctx, x, y, w, h, r);
+  ctx.fillStyle = '#111';
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  roundRect(ctx, x, y, w, h, r);
+  ctx.clip();
+  const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight) * zoom;
+  const dw = img.naturalWidth * scale;
+  const dh = img.naturalHeight * scale;
+  const dx = x + (w - dw) / 2;
+  const dy = y + (h - dh) * (posY / 100);
+  ctx.drawImage(img, dx, dy, dw, dh);
+  // Degradê leve na base da foto para integrar ao fundo
+  const fade = ctx.createLinearGradient(0, y + h * 0.72, 0, y + h);
+  fade.addColorStop(0, 'rgba(0,0,0,0)');
+  fade.addColorStop(1, 'rgba(0,0,0,0.28)');
+  ctx.fillStyle = fade;
+  ctx.fillRect(x, y, w, h);
+  ctx.restore();
+
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = Math.max(3, w * 0.008);
+  roundRect(ctx, x, y, w, h, r);
+  ctx.stroke();
+}
+
+export function formatPosterDate(dateValue) {
+  if (!dateValue) return '';
+  const [y, m, d] = dateValue.split('-').map(Number);
+  if (!y || !m || !d) return dateValue;
+  const date = new Date(y, m - 1, d);
+  const text = date.toLocaleDateString('pt-BR', {
+    weekday: 'long', day: 'numeric', month: 'long',
+  });
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+export function formatPosterTime(timeValue) {
+  if (!timeValue) return '';
+  const [h, min] = timeValue.split(':');
+  if (h === undefined) return timeValue;
+  return min && min !== '00' ? `às ${Number(h)}h${min}` : `às ${Number(h)}h`;
+}
+
+/* Desenha o cartaz completo no canvas (tamanho real do formato).
+ * Dois passos: mede os blocos de texto e dá à foto o espaço que sobra,
+ * para nada ficar cortado em nenhum formato. */
+export function drawPoster(canvas, { form, style, format, photo }) {
+  const W = format.width;
+  const H = format.height;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const u = W / 1080; // unidade proporcional
+  const margin = 78 * u;
+  const maxWidth = W - margin * 2;
+  const tall = H / W > 1.3;
+  const topPad = (tall ? 120 : 58) * u;
+  const bottomPad = (tall ? 110 : 54) * u;
+
+  drawBackground(ctx, W, H, style);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+
+  /* ---- medição dos blocos ---- */
+  const chamadaH = form.chamada?.trim() ? 98 * u : 0;
+
+  const theme = form.tema?.trim() || 'Tema da mensagem';
+  const title = fitFont(ctx, theme, {
+    maxWidth, maxSize: (tall ? 104 : 92) * u, minSize: 42 * u, maxLines: 3,
+  });
+  const titleH = title.lines.length * title.size * 1.12 + 22 * u;
+
+  let verse = null;
+  let verseH = 0;
+  if (form.versiculo?.trim()) {
+    verse = fitFont(ctx, `“${form.versiculo.trim()}”`, {
+      maxWidth: maxWidth * 0.92, maxSize: 40 * u, minSize: 27 * u, maxLines: 2,
+      weight: 500, style: 'italic',
+    });
+    verseH = verse.lines.length * verse.size * 1.3 + 18 * u;
+  }
+
+  let name = null;
+  let nameH = 0;
+  if (form.nome?.trim()) {
+    name = fitFont(ctx, form.nome.trim(), {
+      maxWidth, maxSize: 62 * u, minSize: 34 * u, maxLines: 2, weight: 800,
+    });
+    nameH = 44 * u + name.lines.length * name.size * 1.15 + 26 * u;
+  }
+
+  const when = [formatPosterDate(form.data), formatPosterTime(form.hora)]
+    .filter(Boolean).join('  •  ');
+  let whenFit = null;
+  let pillH = 0;
+  let pillW = 0;
+  if (when) {
+    whenFit = fitFont(ctx, when, {
+      maxWidth: maxWidth * 0.94, maxSize: 46 * u, minSize: 29 * u, maxLines: 2, weight: 800,
+    });
+    ctx.font = `800 ${whenFit.size}px ${FONT}`;
+    pillW = Math.min(maxWidth,
+      Math.max(...whenFit.lines.map((l) => ctx.measureText(l).width)) + 72 * u);
+    pillH = whenFit.lines.length * whenFit.size * 1.25 + 34 * u + 30 * u;
+  }
+
+  let place = null;
+  let placeH = 0;
+  if (form.local?.trim()) {
+    place = fitFont(ctx, `📍 ${form.local.trim()}`, {
+      maxWidth, maxSize: 42 * u, minSize: 27 * u, maxLines: 2, weight: 600,
+    });
+    placeH = place.lines.length * place.size * 1.3;
+  }
+
+  const textH = chamadaH + titleH + verseH + nameH + pillH + placeH;
+  const available = H - topPad - bottomPad - textH;
+  let photoH = 0;
+  let spacer = 0;
+  if (photo) {
+    const desired = H * (tall ? 0.34 : 0.34);
+    photoH = Math.max(170 * u, Math.min(desired, available - 40 * u));
+    spacer = Math.max(0, available - photoH - 40 * u) / 2;
+  } else {
+    spacer = Math.max(0, available) / 2;
+  }
+
+  /* ---- desenho ---- */
+  let y = topPad + spacer * 0.4;
+
+  if (form.chamada?.trim()) {
+    ctx.fillStyle = style.accent;
+    ctx.font = `700 ${34 * u}px ${FONT}`;
+    const label = form.chamada.trim().toUpperCase();
+    ctx.fillText(label.split('').join('  '), W / 2, y, maxWidth);
+    y += 58 * u;
+    const lineW = 190 * u;
+    ctx.strokeStyle = style.accent;
+    ctx.lineWidth = 3 * u;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - lineW, y);
+    ctx.lineTo(W / 2 - 20 * u, y);
+    ctx.moveTo(W / 2 + 20 * u, y);
+    ctx.lineTo(W / 2 + lineW, y);
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(W / 2, y);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = style.accent;
+    const s = 11 * u;
+    ctx.fillRect(-s / 2, -s / 2, s, s);
+    ctx.restore();
+    y += 40 * u;
+  }
+
+  ctx.fillStyle = style.text;
+  ctx.font = `800 ${title.size}px ${FONT}`;
+  for (const line of title.lines) {
+    ctx.fillText(line, W / 2, y);
+    y += title.size * 1.12;
+  }
+  y += 22 * u;
+
+  if (verse) {
+    ctx.fillStyle = style.sub;
+    ctx.font = `italic 500 ${verse.size}px ${FONT}`;
+    for (const line of verse.lines) {
+      ctx.fillText(line, W / 2, y);
+      y += verse.size * 1.3;
+    }
+    y += 18 * u;
+  }
+
+  if (photo) {
+    const photoW = W * (tall ? 0.72 : 0.60);
+    drawPhoto(ctx, photo, (W - photoW) / 2, y, photoW, photoH,
+      form.zoom || 1, form.posY ?? 30, style.accent);
+    y += photoH + 40 * u + spacer * 0.6;
+  } else {
+    y += spacer * 0.6;
+  }
+
+  if (name) {
+    ctx.fillStyle = style.accent;
+    ctx.font = `600 ${30 * u}px ${FONT}`;
+    ctx.fillText('MINISTRAÇÃO', W / 2, y, maxWidth);
+    y += 44 * u;
+    ctx.fillStyle = style.text;
+    ctx.font = `800 ${name.size}px ${FONT}`;
+    for (const line of name.lines) {
+      ctx.fillText(line, W / 2, y);
+      y += name.size * 1.15;
+    }
+    y += 26 * u;
+  }
+
+  if (whenFit) {
+    const h = pillH - 30 * u;
+    roundRect(ctx, (W - pillW) / 2, y, pillW, h, h / 2);
+    ctx.fillStyle = style.accent;
+    ctx.fill();
+    ctx.fillStyle = style.id === 'branco-clean' ? '#ffffff' : '#141414';
+    ctx.font = `800 ${whenFit.size}px ${FONT}`;
+    let ty = y + 17 * u;
+    for (const line of whenFit.lines) {
+      ctx.fillText(line, W / 2, ty);
+      ty += whenFit.size * 1.25;
+    }
+    y += pillH;
+  }
+
+  if (place) {
+    ctx.fillStyle = style.sub;
+    ctx.font = `600 ${place.size}px ${FONT}`;
+    for (const line of place.lines) {
+      ctx.fillText(line, W / 2, y);
+      y += place.size * 1.3;
+    }
+  }
+}
