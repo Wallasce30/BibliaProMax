@@ -88,7 +88,7 @@ async function callGemini(prompt, apiKey) {
     throw new Error('Você escolheu o Gemini, mas ainda não colou sua chave. Cole a chave gratuita na configuração da aba IA ou volte para o modo gratuito.');
   }
   const response = await fetchWithTimeout(
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',
     {
       method: 'POST',
       headers: {
