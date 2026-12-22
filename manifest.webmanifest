@@ -1,0 +1,25 @@
+{
+  "background_color": "#1e1b4b",
+  "categories": [
+    "education",
+    "books",
+    "lifestyle"
+  ],
+  "description": "Estudo bíblico e exegese, com tudo salvo no seu dispositivo.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "icons/icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "lang": "pt-BR",
+  "name": "Bíblia Exegese Pro",
+  "orientation": "portrait",
+  "scope": ".",
+  "short_name": "Exegese Pro",
+  "start_url": ".",
+  "theme_color": "#1e1b4b"
+}
