@@ -87,15 +87,24 @@ export default function App() {
             <small>Assistente ministerial</small>
           </div>
         </div>
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          aria-label={theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}
-          title={theme === 'dark' ? 'Tema claro' : 'Tema escuro'}
-        >
-          {theme === 'dark' ? '☀️' : '🌙'}
-        </button>
+        <div className="theme-switch" role="group" aria-label="Escolher tema claro ou escuro">
+          <button
+            type="button"
+            className={theme === 'light' ? 'active' : ''}
+            onClick={() => setTheme('light')}
+            aria-pressed={theme === 'light'}
+          >
+            ☀️ Claro
+          </button>
+          <button
+            type="button"
+            className={theme === 'dark' ? 'active' : ''}
+            onClick={() => setTheme('dark')}
+            aria-pressed={theme === 'dark'}
+          >
+            🌙 Escuro
+          </button>
+        </div>
       </header>
 
       <main className="content">
