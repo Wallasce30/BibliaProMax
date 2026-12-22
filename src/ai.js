@@ -2,9 +2,9 @@
  *
  * O app é um site estático (GitHub Pages), sem backend: nenhuma chave fica
  * no código. Dois provedores:
- *  - "gratuito": Pollinations Classic API, sem chave e sem cadastro.
- *    Limites do tier anônimo: 1 requisição por vez, ~45s entre
- *    requisições, máx. ~100/dia por IP, respostas curtas (~1500 tokens).
+ *  - "gratuito": Kilo Gateway (modelos :free, sem chave e sem cadastro),
+ *    com a Pollinations Classic API como reserva. São serviços gratuitos
+ *    de terceiros: podem ter limites de uso e instabilidade.
  *  - "gemini": chave gratuita do próprio usuário (Google AI Studio),
  *    guardada somente no localStorage do dispositivo e enviada apenas
  *    para a API do Google, no header x-goog-api-key.
@@ -32,7 +32,7 @@ function friendlyHttpError(status, retryAfter, provider) {
     const wait = retryAfter ? ` Aguarde cerca de ${retryAfter} segundos e tente de novo.` : ' Aguarde um pouco e tente de novo.';
     return new Error(
       provider === 'gratuito'
-        ? `Limite gratuito atingido (1 geração a cada ~45 segundos, até ~100 por dia).${wait} Para gerar sem essa espera, configure sua chave gratuita do Gemini na aba IA.`
+        ? `Limite do serviço gratuito atingido.${wait} Para gerar sem essa espera, configure sua chave gratuita do Gemini na aba IA.`
         : `Limite da sua chave do Gemini atingido.${wait}`,
     );
   }
@@ -60,13 +60,12 @@ async function fetchWithTimeout(url, options) {
   }
 }
 
-async function callPollinations(prompt) {
-  const response = await fetchWithTimeout('https://text.pollinations.ai/openai', {
+async function callOpenAICompatible(url, model, prompt) {
+  const response = await fetchWithTimeout(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      // "openai-fast" é o modelo do tier anônimo gratuito.
-      model: 'openai-fast',
+      model,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: prompt },
@@ -75,12 +74,36 @@ async function callPollinations(prompt) {
     }),
   });
   if (!response.ok) {
-    throw friendlyHttpError(response.status, response.headers.get('retry-after'), 'gratuito');
+    const err = friendlyHttpError(response.status, response.headers.get('retry-after'), 'gratuito');
+    err.status = response.status;
+    throw err;
   }
   const data = await response.json().catch(() => null);
   const text = data?.choices?.[0]?.message?.content;
   if (!text) throw new Error('A IA respondeu vazia. Tente gerar novamente.');
   return text;
+}
+
+async function callFree(prompt) {
+  // Kilo Gateway: modelos gratuitos sem chave/cadastro (CORS liberado).
+  try {
+    return await callOpenAICompatible(
+      'https://api.kilo.ai/api/gateway/v1/chat/completions',
+      'kilo-auto/free',
+      prompt,
+    );
+  } catch (kiloErr) {
+    // Reserva: Pollinations Classic API (também sem chave).
+    try {
+      return await callOpenAICompatible(
+        'https://text.pollinations.ai/openai',
+        'gpt-oss',
+        prompt,
+      );
+    } catch {
+      throw kiloErr;
+    }
+  }
 }
 
 async function callGemini(prompt, apiKey) {
@@ -118,7 +141,7 @@ async function callGemini(prompt, apiKey) {
 /** Gera texto com o provedor escolhido nas configurações. */
 export async function generateWithAI(settings, prompt) {
   if (settings?.provider === 'gemini') return callGemini(prompt, settings.geminiKey);
-  return callPollinations(prompt);
+  return callFree(prompt);
 }
 
 /* ---------- parse tolerante de JSON ---------- */

@@ -34,15 +34,15 @@ API fica no código. Na aba **IA** você escolhe o provedor:
 
 ### Modo gratuito (padrão, sem chave)
 
-Usa a [Pollinations Classic API](https://text.pollinations.ai), gratuita e
-sem cadastro. Limites do modo anônimo: **1 geração por vez, cerca de 45
-segundos de espera entre gerações, até ~100 gerações por dia** e respostas
-mais curtas, com um modelo simples. Se o limite for atingido, o app avisa e
+Usa modelos gratuitos do [Kilo Gateway](https://api.kilo.ai) (com a
+[Pollinations](https://text.pollinations.ai) como reserva), sem cadastro e
+sem chave. São serviços gratuitos de terceiros: podem ter limites de uso e
+instabilidade em horários de pico. Se o limite for atingido, o app avisa e
 pede para aguardar antes de tentar de novo.
 
 ### Modo Gemini (sua chave gratuita)
 
-Para qualidade melhor e sem a espera de 45 segundos, crie uma chave gratuita
+Para qualidade melhor e mais estabilidade, crie uma chave gratuita
 do Google Gemini:
 
 1. Abra <https://aistudio.google.com/apikey> e entre com sua conta Google.
@@ -56,7 +56,7 @@ gera algo. Você pode apagá-la a qualquer momento na mesma tela.
 ### Privacidade e cuidado com o conteúdo
 
 - Ao usar a IA, o tema/texto que você digita é enviado ao serviço escolhido
-  (Pollinations no modo gratuito, Google no modo Gemini). Estudos, esboços e
+  (Kilo/Pollinations no modo gratuito, Google no modo Gemini). Estudos, esboços e
   marcações salvos continuam apenas neste dispositivo.
 - A IA é instruída a ser fiel ao texto bíblico e a não inventar versículos,
   mas **pode errar**: confira sempre as referências e adapte o esboço à sua
@@ -108,5 +108,5 @@ Alternativa: usar o GitHub Actions para rodar o build e publicar a pasta
 ## Tecnologia
 
 React + Vite (JavaScript), CSS próprio, PWA com manifest e service worker
-simples. IA via Pollinations Classic API (gratuito, sem chave) ou Google
+simples. IA via Kilo Gateway/Pollinations (gratuito, sem chave) ou Google
 Gemini com a chave do próprio usuário, guardada só no dispositivo.

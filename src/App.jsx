@@ -1035,7 +1035,7 @@ function AIStudio({ aiSettings, setAiSettings, onSaveSermon }) {
             <span>
               <strong>Gemini (minha chave gratuita)</strong>
               <small>
-                Qualidade melhor e sem a espera de 45 segundos, usando sua própria chave gratuita
+                Qualidade melhor e mais estável, usando sua própria chave gratuita
                 do Google. A chave fica salva só neste dispositivo.
               </small>
             </span>
@@ -1083,7 +1083,7 @@ function AIStudio({ aiSettings, setAiSettings, onSaveSermon }) {
           <p className="note">
             Privacidade: sua chave nunca sai deste aparelho, exceto para se autenticar na API do
             Google quando você gera algo. Ao usar a IA, o tema/texto que você digita é enviado
-            ao serviço escolhido (Pollinations no modo gratuito, Google no modo Gemini).
+            ao serviço escolhido (Kilo/Pollinations no modo gratuito, Google no modo Gemini).
             Estudos, esboços e marcações salvos continuam apenas neste dispositivo.
           </p>
         </div>
