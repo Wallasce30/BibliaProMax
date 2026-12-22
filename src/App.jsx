@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BOOKS, buildReadingPlan, verseOfDay } from './data.js';
+import {
+  DEFAULT_AI_SETTINGS,
+  exegesisPrompt,
+  generateWithAI,
+  normalizeAIExegesis,
+  normalizeAISermon,
+  sermonPrompt,
+} from './ai.js';
 
 /* ---------- persistência local (tudo fica no dispositivo) ---------- */
 
@@ -38,6 +46,7 @@ const TABS = [
   { id: 'livros', label: 'Livros', icon: '📖' },
   { id: 'exegese', label: 'Exegese', icon: '🔍' },
   { id: 'esbocos', label: 'Esboços', icon: '🎙️' },
+  { id: 'ia', label: 'IA', icon: '✨' },
   { id: 'plano', label: 'Plano', icon: '🗓️' },
 ];
 
@@ -48,6 +57,7 @@ export default function App() {
   const [studies, setStudies] = useLocalStorage('bep:studies', []);
   const [sermons, setSermons] = useLocalStorage('bep:sermons', []);
   const [planDone, setPlanDone] = useLocalStorage('bep:planDone', []);
+  const [aiSettings, setAiSettings] = useLocalStorage('bep:aiSettings', DEFAULT_AI_SETTINGS);
   const [focusStudyId, setFocusStudyId] = useState(null);
   const [focusSermonId, setFocusSermonId] = useState(null);
 
@@ -57,6 +67,14 @@ export default function App() {
   const go = (next) => {
     setTab(next);
     window.scrollTo({ top: 0 });
+  };
+
+  const saveAISermon = (draft) => {
+    const now = new Date().toISOString();
+    const created = { ...draft, id: newId(), createdAt: now, updatedAt: now };
+    setSermons((prev) => [created, ...prev]);
+    setFocusSermonId(created.id);
+    go('esbocos');
   };
 
   return (
@@ -97,10 +115,17 @@ export default function App() {
           <Books readChapters={readChapters} setReadChapters={setReadChapters} />
         )}
         {tab === 'exegese' && (
-          <Studies studies={studies} setStudies={setStudies} focusId={focusStudyId} />
+          <Studies studies={studies} setStudies={setStudies} focusId={focusStudyId} aiSettings={aiSettings} />
         )}
         {tab === 'esbocos' && (
-          <Sermons sermons={sermons} setSermons={setSermons} focusId={focusSermonId} />
+          <Sermons sermons={sermons} setSermons={setSermons} focusId={focusSermonId} go={go} />
+        )}
+        {tab === 'ia' && (
+          <AIStudio
+            aiSettings={aiSettings}
+            setAiSettings={setAiSettings}
+            onSaveSermon={saveAISermon}
+          />
         )}
         {tab === 'plano' && (
           <ReadingPlan plan={plan} planDone={planDone} setPlanDone={setPlanDone} />
@@ -186,6 +211,7 @@ function Dashboard({ studies, sermons, plan, planDone, totalRead, go, openStudy,
         <h2>Atalhos</h2>
         <div className="shortcuts">
           <button type="button" className="btn" onClick={() => go('exegese')}>🔍 Novo estudo de exegese</button>
+          <button type="button" className="btn" onClick={() => go('ia')}>✨ Gerar esboço com IA</button>
           <button type="button" className="btn" onClick={() => go('esbocos')}>🎙️ Novo esboço de sermão</button>
           <button type="button" className="btn" onClick={() => go('livros')}>📖 Marcar capítulos lidos</button>
         </div>
@@ -214,8 +240,9 @@ function Dashboard({ studies, sermons, plan, planDone, totalRead, go, openStudy,
       )}
 
       <p className="note">
-        Tudo o que você cria aqui fica salvo apenas neste dispositivo. O texto bíblico não vem
-        embutido no app: nos estudos, cole o texto da sua Bíblia ou do seu aplicativo preferido.
+        Tudo o que você cria aqui fica salvo apenas neste dispositivo. Só sai daqui o texto que
+        você enviar para a IA ao gerar um esboço ou análise. O texto bíblico não vem embutido no
+        app: nos estudos, cole o texto da sua Bíblia ou do seu aplicativo preferido.
       </p>
     </>
   );
@@ -374,10 +401,50 @@ const STUDY_FIELDS = [
 const emptyStudy = () =>
   Object.fromEntries(STUDY_FIELDS.map(([key]) => [key, '']));
 
-function Studies({ studies, setStudies, focusId }) {
+function Studies({ studies, setStudies, focusId, aiSettings }) {
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState(null); // null | {id?, ...campos}
   const [viewing, setViewing] = useState(() => studies.find((s) => s.id === focusId) || null);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState('');
+
+  const assistWithAI = async () => {
+    if (!editing.reference.trim()) {
+      setAiError('Informe primeiro a referência bíblica (ex.: Romanos 8:28-30) para a IA analisar.');
+      return;
+    }
+    setAiBusy(true);
+    setAiError('');
+    try {
+      const raw = await generateWithAI(
+        aiSettings,
+        exegesisPrompt({ reference: editing.reference, text: editing.text }),
+      );
+      const suggestion = normalizeAIExegesis(raw);
+      const fields = ['context', 'keywords', 'structure', 'application', 'prayer'];
+      const hasContent = fields.some((f) => editing[f]?.trim());
+      const replace =
+        !hasContent ||
+        window.confirm(
+          'A IA gerou uma análise. Toque em OK para substituir os campos já preenchidos, ' +
+            'ou em Cancelar para acrescentar a sugestão abaixo do que você já escreveu (nada será apagado).',
+        );
+      setEditing((prev) => {
+        const next = { ...prev };
+        fields.forEach((f) => {
+          if (!suggestion[f]) return;
+          next[f] = replace || !prev[f]?.trim()
+            ? suggestion[f]
+            : `${prev[f].trim()}\n\n— Sugestão da IA —\n${suggestion[f]}`;
+        });
+        return next;
+      });
+    } catch (err) {
+      setAiError(err.message);
+    } finally {
+      setAiBusy(false);
+    }
+  };
 
   const visible = studies.filter((s) =>
     normalize(Object.values(s).join(' ')).includes(normalize(query)),
@@ -409,6 +476,20 @@ function Studies({ studies, setStudies, focusId }) {
     return (
       <form className="card form" onSubmit={save}>
         <h1>{editing.id ? 'Editar estudo' : 'Novo estudo de exegese'}</h1>
+        <div className="ai-box">
+          <p>
+            <strong>✨ Assistente de exegese com IA</strong>
+            <br />
+            <small>
+              Informe a referência (e cole o texto, se quiser) e a IA sugere contexto, palavras
+              no original, estrutura, aplicação e oração. Confira sempre as informações geradas.
+            </small>
+          </p>
+          <button type="button" className="btn primary" onClick={assistWithAI} disabled={aiBusy}>
+            {aiBusy ? 'Analisando com IA… pode levar até um minuto' : '✨ Analisar com IA'}
+          </button>
+          {aiError && <p className="ai-error" role="alert">{aiError}</p>}
+        </div>
         {STUDY_FIELDS.map(([key, label, placeholder, kind]) => (
           <label key={key}>
             {label}
@@ -517,16 +598,17 @@ function Studies({ studies, setStudies, focusId }) {
 /* ---------- esboços de sermão ---------- */
 
 const emptySermon = () => ({
-  title: '', theme: '', baseText: '', intro: '', points: [''], conclusion: '',
+  title: '', theme: '', baseText: '', intro: '', points: [''],
+  illustration: '', application: '', conclusion: '', prayer: '',
 });
 
-function Sermons({ sermons, setSermons, focusId }) {
+function Sermons({ sermons, setSermons, focusId, go }) {
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState(null);
   const [viewing, setViewing] = useState(() => sermons.find((s) => s.id === focusId) || null);
 
   const visible = sermons.filter((s) =>
-    normalize([s.title, s.theme, s.baseText, s.intro, ...(s.points || []), s.conclusion].join(' '))
+    normalize([s.title, s.theme, s.baseText, s.intro, ...(s.points || []), s.illustration, s.application, s.conclusion, s.prayer].join(' '))
       .includes(normalize(query)),
   );
 
@@ -613,10 +695,28 @@ function Sermons({ sermons, setSermons, focusId }) {
           </button>
         </fieldset>
         <label>
+          Ilustração sugerida
+          <textarea rows={2} value={editing.illustration || ''}
+            placeholder="História, analogia ou exemplo do dia a dia…"
+            onChange={(e) => set('illustration', e.target.value)} />
+        </label>
+        <label>
+          Aplicação prática
+          <textarea rows={2} value={editing.application || ''}
+            placeholder="O que os ouvintes devem fazer com esta mensagem?"
+            onChange={(e) => set('application', e.target.value)} />
+        </label>
+        <label>
           Conclusão / apelo
           <textarea rows={3} value={editing.conclusion}
             placeholder="Como você vai encerrar e chamar à resposta?"
             onChange={(e) => set('conclusion', e.target.value)} />
+        </label>
+        <label>
+          Oração final
+          <textarea rows={2} value={editing.prayer || ''}
+            placeholder="Oração para encerrar a mensagem…"
+            onChange={(e) => set('prayer', e.target.value)} />
         </label>
         <div className="row">
           <button type="submit" className="btn primary">Salvar esboço</button>
@@ -652,8 +752,20 @@ function Sermons({ sermons, setSermons, focusId }) {
               </ol>
             </section>
           )}
+          {viewing.illustration?.trim() && (
+            <section><h2>Ilustração sugerida</h2><p className="prewrap">{viewing.illustration}</p></section>
+          )}
+          {viewing.application?.trim() && (
+            <section><h2>Aplicação prática</h2><p className="prewrap">{viewing.application}</p></section>
+          )}
           {viewing.conclusion?.trim() && (
             <section><h2>Conclusão / apelo</h2><p className="prewrap">{viewing.conclusion}</p></section>
+          )}
+          {viewing.prayer?.trim() && (
+            <section><h2>Oração final</h2><p className="prewrap">{viewing.prayer}</p></section>
+          )}
+          {viewing.aiGenerated && (
+            <p className="note">✨ Esboço gerado com ajuda de IA. Confira as referências bíblicas antes de pregar.</p>
           )}
           <div className="row">
             <button
@@ -676,9 +788,14 @@ function Sermons({ sermons, setSermons, focusId }) {
     <>
       <div className="page-head">
         <h1 className="page-title">Esboços de sermão</h1>
-        <button type="button" className="btn primary" onClick={() => setEditing(emptySermon())}>
-          + Novo esboço
-        </button>
+        <div className="row head-actions">
+          <button type="button" className="btn" onClick={() => go('ia')}>
+            ✨ Gerar com IA
+          </button>
+          <button type="button" className="btn primary" onClick={() => setEditing(emptySermon())}>
+            + Novo esboço
+          </button>
+        </div>
       </div>
       <input
         className="search"
@@ -694,9 +811,14 @@ function Sermons({ sermons, setSermons, focusId }) {
             ? 'Você ainda não tem esboços. Monte a estrutura da sua próxima mensagem aqui.'
             : `Nenhum esboço encontrado para “${query}”.`}</p>
           {sermons.length === 0 && (
-            <button type="button" className="btn primary" onClick={() => setEditing(emptySermon())}>
-              Criar meu primeiro esboço
-            </button>
+            <div className="row empty-actions">
+              <button type="button" className="btn primary" onClick={() => go('ia')}>
+                ✨ Gerar meu primeiro esboço com IA
+              </button>
+              <button type="button" className="btn" onClick={() => setEditing(emptySermon())}>
+                Criar manualmente
+              </button>
+            </div>
           )}
         </div>
       ) : (
@@ -704,7 +826,7 @@ function Sermons({ sermons, setSermons, focusId }) {
           {visible.map((sermon) => (
             <li key={sermon.id}>
               <button type="button" className="item card" onClick={() => setViewing(sermon)}>
-                <strong>{sermon.title}</strong>
+                <strong>{sermon.aiGenerated ? '✨ ' : ''}{sermon.title}</strong>
                 <small>
                   {[sermon.baseText, sermon.theme].filter(Boolean).join(' · ')}
                   {(sermon.baseText || sermon.theme) && ' · '}
@@ -715,6 +837,257 @@ function Sermons({ sermons, setSermons, focusId }) {
           ))}
         </ul>
       )}
+    </>
+  );
+}
+
+/* ---------- IA: gerador de esboço + configurações ---------- */
+
+function AIStudio({ aiSettings, setAiSettings, onSaveSermon }) {
+  const [form, setForm] = useState({
+    theme: '', baseText: '', audience: 'Igreja (culto de domingo)',
+    duration: '30 a 40 minutos', style: 'Expositivo', notes: '',
+  });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [result, setResult] = useState(null);
+  const [keyDraft, setKeyDraft] = useState('');
+  const [keySavedMsg, setKeySavedMsg] = useState('');
+
+  const set = (key, value) => setForm({ ...form, [key]: value });
+
+  const generate = async (event) => {
+    event.preventDefault();
+    if (!form.theme.trim() && !form.baseText.trim()) {
+      setError('Informe pelo menos o tema ou o texto base da mensagem.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    setResult(null);
+    try {
+      const raw = await generateWithAI(aiSettings, sermonPrompt(form));
+      setResult(normalizeAISermon(raw, form));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveKey = () => {
+    if (!keyDraft.trim()) return;
+    setAiSettings({ provider: 'gemini', geminiKey: keyDraft.trim() });
+    setKeyDraft('');
+    setKeySavedMsg('Chave salva neste dispositivo. As próximas gerações usarão o Gemini.');
+  };
+
+  const removeKey = () => {
+    setAiSettings({ provider: 'gratuito', geminiKey: '' });
+    setKeySavedMsg('Chave apagada deste dispositivo. O app voltou ao modo gratuito.');
+  };
+
+  return (
+    <>
+      <div className="page-head">
+        <h1 className="page-title">✨ IA ministerial</h1>
+        <span className="badge">
+          {aiSettings.provider === 'gemini' ? 'Gemini (minha chave)' : 'Gratuito (sem chave)'}
+        </span>
+      </div>
+
+      <form className="card form ai-hero" onSubmit={generate}>
+        <h2>Gerar esboço de pregação</h2>
+        <p className="hint">
+          Descreva a mensagem e a IA monta um esboço completo: título, introdução, pontos com
+          referências, ilustração, aplicação, conclusão e oração. Você revisa antes de salvar
+          e pode editar tudo depois.
+        </p>
+        <label>
+          Tema da mensagem
+          <input value={form.theme} placeholder="Ex.: Deus transforma o mal em bem"
+            onChange={(e) => set('theme', e.target.value)} />
+        </label>
+        <label>
+          Texto base
+          <input value={form.baseText} placeholder="Ex.: Gênesis 50:20"
+            onChange={(e) => set('baseText', e.target.value)} />
+        </label>
+        <div className="form-grid">
+          <label>
+            Público-alvo
+            <select value={form.audience} onChange={(e) => set('audience', e.target.value)}>
+              <option>Igreja (culto de domingo)</option>
+              <option>Jovens</option>
+              <option>Evangelístico (visitantes)</option>
+              <option>Culto de oração / vigília</option>
+              <option>Estudo bíblico / escola dominical</option>
+              <option>Família / casais</option>
+              <option>Crianças</option>
+            </select>
+          </label>
+          <label>
+            Duração estimada
+            <select value={form.duration} onChange={(e) => set('duration', e.target.value)}>
+              <option>15 a 20 minutos</option>
+              <option>30 a 40 minutos</option>
+              <option>45 a 60 minutos</option>
+            </select>
+          </label>
+          <label>
+            Estilo
+            <select value={form.style} onChange={(e) => set('style', e.target.value)}>
+              <option>Expositivo</option>
+              <option>Textual</option>
+              <option>Temático</option>
+            </select>
+          </label>
+        </div>
+        <label>
+          Observações (opcional)
+          <textarea rows={2} value={form.notes}
+            placeholder="Ex.: é aniversário da igreja; quero enfatizar gratidão…"
+            onChange={(e) => set('notes', e.target.value)} />
+        </label>
+        <button type="submit" className="btn primary big" disabled={busy}>
+          {busy
+            ? aiSettings.provider === 'gemini'
+              ? 'Gerando esboço…'
+              : 'Gerando esboço… pode levar até um minuto no modo gratuito'
+            : '✨ Gerar esboço com IA'}
+        </button>
+        {error && <p className="ai-error" role="alert">{error}</p>}
+        <p className="note">
+          A IA pode errar: confira as referências bíblicas e adapte o esboço à sua igreja antes
+          de pregar. O texto que você digita aqui é enviado ao serviço de IA escolhido abaixo;
+          seus esboços e estudos salvos continuam só neste dispositivo.
+        </p>
+      </form>
+
+      {result && (
+        <article className="card detail ai-result">
+          <p className="eyebrow">Esboço gerado com IA — revise antes de salvar</p>
+          <h1>{result.title}</h1>
+          {result.baseText && <p><strong>Texto base:</strong> {result.baseText}</p>}
+          {result.intro && (
+            <section><h2>Introdução</h2><p className="prewrap">{result.intro}</p></section>
+          )}
+          {result.points.length > 0 && (
+            <section>
+              <h2>Pontos da mensagem</h2>
+              <ol className="points">
+                {result.points.map((point, i) => (
+                  <li key={i} className="prewrap">{point}</li>
+                ))}
+              </ol>
+            </section>
+          )}
+          {result.illustration && (
+            <section><h2>Ilustração sugerida</h2><p className="prewrap">{result.illustration}</p></section>
+          )}
+          {result.application && (
+            <section><h2>Aplicação prática</h2><p className="prewrap">{result.application}</p></section>
+          )}
+          {result.conclusion && (
+            <section><h2>Conclusão / apelo</h2><p className="prewrap">{result.conclusion}</p></section>
+          )}
+          {result.prayer && (
+            <section><h2>Oração final</h2><p className="prewrap">{result.prayer}</p></section>
+          )}
+          <div className="row">
+            <button type="button" className="btn primary" onClick={() => onSaveSermon(result)}>
+              💾 Salvar nos meus esboços
+            </button>
+            <button type="button" className="btn" onClick={() => setResult(null)}>
+              Descartar
+            </button>
+          </div>
+          <p className="note">Depois de salvar, você pode editar qualquer parte do esboço.</p>
+        </article>
+      )}
+
+      <section className="card form">
+        <h2>⚙️ Configuração da IA</h2>
+        <div className="provider-options" role="radiogroup" aria-label="Provedor de IA">
+          <label className={aiSettings.provider === 'gratuito' ? 'provider active' : 'provider'}>
+            <input
+              type="radio"
+              name="ai-provider"
+              checked={aiSettings.provider === 'gratuito'}
+              onChange={() => setAiSettings({ ...aiSettings, provider: 'gratuito' })}
+            />
+            <span>
+              <strong>Gratuito (sem chave)</strong>
+              <small>
+                Funciona na hora, sem cadastro. Limites: 1 geração por vez, cerca de 45 segundos
+                de espera entre gerações e até ~100 por dia. Modelo simples — bom para esboços
+                e análises rápidas.
+              </small>
+            </span>
+          </label>
+          <label className={aiSettings.provider === 'gemini' ? 'provider active' : 'provider'}>
+            <input
+              type="radio"
+              name="ai-provider"
+              checked={aiSettings.provider === 'gemini'}
+              onChange={() => setAiSettings({ ...aiSettings, provider: 'gemini' })}
+            />
+            <span>
+              <strong>Gemini (minha chave gratuita)</strong>
+              <small>
+                Qualidade melhor e sem a espera de 45 segundos, usando sua própria chave gratuita
+                do Google. A chave fica salva só neste dispositivo.
+              </small>
+            </span>
+          </label>
+        </div>
+
+        <div className="ai-box">
+          <p>
+            <strong>Como criar sua chave gratuita do Gemini (2 minutos):</strong>
+          </p>
+          <ol className="steps">
+            <li>
+              Abra{' '}
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">
+                aistudio.google.com/apikey
+              </a>{' '}
+              e entre com sua conta Google.
+            </li>
+            <li>Toque em <strong>“Create API key”</strong> (criar chave de API).</li>
+            <li>Copie a chave gerada e cole no campo abaixo.</li>
+          </ol>
+          {aiSettings.geminiKey ? (
+            <>
+              <p className="hint">✓ Uma chave do Gemini já está salva neste dispositivo.</p>
+              <button type="button" className="btn danger" onClick={removeKey}>
+                Apagar chave deste dispositivo
+              </button>
+            </>
+          ) : (
+            <div className="key-row">
+              <input
+                type="password"
+                value={keyDraft}
+                placeholder="Cole sua chave do Gemini aqui"
+                autoComplete="off"
+                onChange={(e) => setKeyDraft(e.target.value)}
+                aria-label="Chave do Gemini"
+              />
+              <button type="button" className="btn primary" onClick={saveKey} disabled={!keyDraft.trim()}>
+                Salvar chave
+              </button>
+            </div>
+          )}
+          {keySavedMsg && <p className="hint" role="status">{keySavedMsg}</p>}
+          <p className="note">
+            Privacidade: sua chave nunca sai deste aparelho, exceto para se autenticar na API do
+            Google quando você gera algo. Ao usar a IA, o tema/texto que você digita é enviado
+            ao serviço escolhido (Pollinations no modo gratuito, Google no modo Gemini).
+            Estudos, esboços e marcações salvos continuam apenas neste dispositivo.
+          </p>
+        </div>
+      </section>
     </>
   );
 }

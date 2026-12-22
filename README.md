@@ -1,8 +1,9 @@
 # Bíblia Exegese Pro
 
 Assistente ministerial para estudo bíblico e exegese, em português, instalável
-no celular (PWA) e com **tudo salvo no próprio dispositivo** — sem conta, sem
-servidor e sem enviar seus estudos para a internet.
+no celular (PWA), com **IA integrada** para gerar esboços de pregação e ajudar
+na exegese, e com **tudo salvo no próprio dispositivo** — sem conta e sem
+servidor. Só sai do aparelho o texto que você enviar para a IA ao gerar algo.
 
 ## Funcionalidades
 
@@ -17,17 +18,59 @@ servidor e sem enviar seus estudos para a internet.
   dinâmicos e conclusão/apelo. Busca, edição e exclusão incluídas.
 - **Plano de leitura** — Novo Testamento em 90 dias, com checklist diário e
   barra de progresso.
+- **IA ministerial** — gerador de esboço de pregação (tema/texto base,
+  público, duração e estilo) com título, introdução, pontos com referências,
+  ilustração, aplicação, conclusão e oração; o resultado pode ser salvo nos
+  esboços e editado. Na exegese, um botão analisa a referência e sugere
+  contexto, palavras no original, estrutura, aplicação e oração.
 - **Tema claro/escuro** e funcionamento offline após a primeira visita
-  (service worker), com instalação na tela inicial do celular.
+  (service worker), com instalação na tela inicial do celular. As funções de
+  IA precisam de internet.
+
+## IA integrada
+
+Como o app é um site estático (GitHub Pages), sem servidor, nenhuma chave de
+API fica no código. Na aba **IA** você escolhe o provedor:
+
+### Modo gratuito (padrão, sem chave)
+
+Usa a [Pollinations Classic API](https://text.pollinations.ai), gratuita e
+sem cadastro. Limites do modo anônimo: **1 geração por vez, cerca de 45
+segundos de espera entre gerações, até ~100 gerações por dia** e respostas
+mais curtas, com um modelo simples. Se o limite for atingido, o app avisa e
+pede para aguardar antes de tentar de novo.
+
+### Modo Gemini (sua chave gratuita)
+
+Para qualidade melhor e sem a espera de 45 segundos, crie uma chave gratuita
+do Google Gemini:
+
+1. Abra <https://aistudio.google.com/apikey> e entre com sua conta Google.
+2. Toque em **"Create API key"** (criar chave de API).
+3. Copie a chave e cole no campo da aba **IA** do aplicativo.
+
+A chave fica guardada **somente no `localStorage` do seu dispositivo** e é
+enviada apenas para a API do Google (no cabeçalho da requisição) quando você
+gera algo. Você pode apagá-la a qualquer momento na mesma tela.
+
+### Privacidade e cuidado com o conteúdo
+
+- Ao usar a IA, o tema/texto que você digita é enviado ao serviço escolhido
+  (Pollinations no modo gratuito, Google no modo Gemini). Estudos, esboços e
+  marcações salvos continuam apenas neste dispositivo.
+- A IA é instruída a ser fiel ao texto bíblico e a não inventar versículos,
+  mas **pode errar**: confira sempre as referências e adapte o esboço à sua
+  igreja antes de pregar.
 
 ## Limitações
 
 - O texto bíblico completo **não** vem embutido no app (direitos autorais e
   tamanho). Nos estudos, cole o texto da sua Bíblia ou do seu aplicativo
   preferido.
-- Os dados ficam no `localStorage` do navegador/dispositivo. Limpar os dados
-  do navegador apaga estudos, esboços e marcações — não há sincronização nem
-  backup automático entre aparelhos.
+- Os dados ficam no `localStorage` do navegador/dispositivo (incluindo a
+  chave do Gemini, se você salvar uma). Limpar os dados do navegador apaga
+  estudos, esboços, marcações e a chave — não há sincronização nem backup
+  automático entre aparelhos.
 
 ## Como rodar
 
@@ -65,4 +108,5 @@ Alternativa: usar o GitHub Actions para rodar o build e publicar a pasta
 ## Tecnologia
 
 React + Vite (JavaScript), CSS próprio, PWA com manifest e service worker
-simples. Nenhum dado sai do dispositivo.
+simples. IA via Pollinations Classic API (gratuito, sem chave) ou Google
+Gemini com a chave do próprio usuário, guardada só no dispositivo.
