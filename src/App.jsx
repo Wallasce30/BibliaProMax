@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+useEffect, useMemo, useRef, useState } from 'react';
 import { BOOKS, buildReadingPlan, verseOfDay } from './data.js';
 import {
   DEFAULT_AI_SETTINGS,
@@ -8,6 +9,7 @@ import {
   normalizeAISermon,
   sermonPrompt,
 } from './ai.js';
+import { generateSermonPDF } from './pdf.js';
 
 /* ---------- persistência local (tudo fica no dispositivo) ---------- */
 
@@ -539,6 +541,9 @@ function Studies({ studies, setStudies, focusId, aiSettings }) {
             <button type="button" className="btn primary" onClick={() => setEditing(viewing)}>
               Editar
             </button>
+            <button type="button" className="btn" onClick={() => generateSermonPDF(viewing)}>
+              📄 Gerar PDF
+            </button>
             <button type="button" className="btn danger" onClick={() => remove(viewing)}>
               Excluir
             </button>
@@ -599,6 +604,7 @@ function Studies({ studies, setStudies, focusId, aiSettings }) {
 
 const emptySermon = () => ({
   title: '', theme: '', baseText: '', intro: '', points: [''],
+  historicalContext: '', geographicalContext: '', theologicalContext: '',
   illustration: '', application: '', conclusion: '', prayer: '',
 });
 
@@ -608,7 +614,7 @@ function Sermons({ sermons, setSermons, focusId, go }) {
   const [viewing, setViewing] = useState(() => sermons.find((s) => s.id === focusId) || null);
 
   const visible = sermons.filter((s) =>
-    normalize([s.title, s.theme, s.baseText, s.intro, ...(s.points || []), s.illustration, s.application, s.conclusion, s.prayer].join(' '))
+    normalize([s.title, s.theme, s.baseText, s.intro, ...(s.points || []), s.historicalContext, s.geographicalContext, s.theologicalContext, s.illustration, s.application, s.conclusion, s.prayer].join(' '))
       .includes(normalize(query)),
   );
 
@@ -695,6 +701,24 @@ function Sermons({ sermons, setSermons, focusId, go }) {
           </button>
         </fieldset>
         <label>
+          Contexto histórico
+          <textarea rows={4} value={editing.historicalContext || ''}
+            placeholder="Autor, destinatários, época e situação ao redor do texto…"
+            onChange={(e) => set('historicalContext', e.target.value)} />
+        </label>
+        <label>
+          Contexto geográfico
+          <textarea rows={4} value={editing.geographicalContext || ''}
+            placeholder="Lugares, região, distâncias e como a geografia ilumina o texto…"
+            onChange={(e) => set('geographicalContext', e.target.value)} />
+        </label>
+        <label>
+          Contexto teológico
+          <textarea rows={4} value={editing.theologicalContext || ''}
+            placeholder="Temas doutrinários, relação com o restante da Bíblia e com Cristo…"
+            onChange={(e) => set('theologicalContext', e.target.value)} />
+        </label>
+        <label>
           Ilustração sugerida
           <textarea rows={2} value={editing.illustration || ''}
             placeholder="História, analogia ou exemplo do dia a dia…"
@@ -741,6 +765,15 @@ function Sermons({ sermons, setSermons, focusId, go }) {
           {viewing.baseText && <p><strong>Texto base:</strong> {viewing.baseText}</p>}
           {viewing.intro?.trim() && (
             <section><h2>Introdução</h2><p className="prewrap">{viewing.intro}</p></section>
+          )}
+          {viewing.historicalContext?.trim() && (
+            <section><h2>Contexto histórico</h2><p className="prewrap">{viewing.historicalContext}</p></section>
+          )}
+          {viewing.geographicalContext?.trim() && (
+            <section><h2>Contexto geográfico</h2><p className="prewrap">{viewing.geographicalContext}</p></section>
+          )}
+          {viewing.theologicalContext?.trim() && (
+            <section><h2>Contexto teológico</h2><p className="prewrap">{viewing.theologicalContext}</p></section>
           )}
           {viewing.points?.length > 0 && (
             <section>
@@ -972,6 +1005,15 @@ function AIStudio({ aiSettings, setAiSettings, onSaveSermon }) {
           {result.intro && (
             <section><h2>Introdução</h2><p className="prewrap">{result.intro}</p></section>
           )}
+          {result.historicalContext && (
+            <section><h2>Contexto histórico</h2><p className="prewrap">{result.historicalContext}</p></section>
+          )}
+          {result.geographicalContext && (
+            <section><h2>Contexto geográfico</h2><p className="prewrap">{result.geographicalContext}</p></section>
+          )}
+          {result.theologicalContext && (
+            <section><h2>Contexto teológico</h2><p className="prewrap">{result.theologicalContext}</p></section>
+          )}
           {result.points.length > 0 && (
             <section>
               <h2>Pontos da mensagem</h2>
@@ -997,6 +1039,9 @@ function AIStudio({ aiSettings, setAiSettings, onSaveSermon }) {
           <div className="row">
             <button type="button" className="btn primary" onClick={() => onSaveSermon(result)}>
               💾 Salvar nos meus esboços
+            </button>
+            <button type="button" className="btn" onClick={() => generateSermonPDF(result)}>
+              📄 Gerar PDF
             </button>
             <button type="button" className="btn" onClick={() => setResult(null)}>
               Descartar

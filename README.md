@@ -19,9 +19,10 @@ servidor. Só sai do aparelho o texto que você enviar para a IA ao gerar algo.
 - **Plano de leitura** — Novo Testamento em 90 dias, com checklist diário e
   barra de progresso.
 - **IA ministerial** — gerador de esboço de pregação (tema/texto base,
-  público, duração e estilo) com título, introdução, pontos com referências,
-  ilustração, aplicação, conclusão e oração; o resultado pode ser salvo nos
-  esboços e editado. Na exegese, um botão analisa a referência e sugere
+  público, duração e estilo) com título, introdução, contextos histórico,
+  geográfico e teológico desenvolvidos, pontos com referências, ilustração,
+  aplicação, conclusão e oração; o resultado pode ser salvo nos esboços,
+  editado e exportado em **PDF** (botão "Gerar PDF", também nos esboços salvos). Na exegese, um botão analisa a referência e sugere
   contexto, palavras no original, estrutura, aplicação e oração.
 - **Tema claro/escuro** e funcionamento offline após a primeira visita
   (service worker), com instalação na tela inicial do celular. As funções de
