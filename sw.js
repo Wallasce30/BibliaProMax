@@ -1,7 +1,7 @@
 /* Service worker simples do Bíblia Exegese Pro.
    Estratégia: rede primeiro, com cache como reserva para uso offline.
    Só é registrado em produção (ver src/main.jsx). */
-const CACHE = 'biblia-exegese-pro-v10';
+const CACHE = 'biblia-exegese-pro-v11';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -39,7 +39,9 @@ self.addEventListener('fetch', (event) => {
         return response;
       })
       .catch(() =>
-        caches.match(request).then((cached) => cached || caches.match('./index.html')),
+        caches
+          .match(request)
+          .then((cached) => cached || (request.mode === 'navigate' ? caches.match('./index.html') : Response.error())),
       ),
   );
 });
