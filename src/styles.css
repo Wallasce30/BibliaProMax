@@ -3,18 +3,18 @@
 * { box-sizing: border-box; }
 
 .app {
-  --bg: #12102e;
-  --bg-soft: #1e1b4b;
-  --surface: #232052;
-  --surface-2: #2b2766;
-  --text: #f4f3ff;
-  --muted: #b9b6e3;
+  --bg: #000000;
+  --bg-soft: #0a0a0a;
+  --surface: #141414;
+  --surface-2: #1e1e1e;
+  --text: #ffffff;
+  --muted: #b3b3b3;
   --accent: #818cf8;
   --accent-strong: #6366f1;
   --gold: #f5c542;
-  --border: #3b3778;
+  --border: #2e2e2e;
   --danger: #f87171;
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
 
   min-height: 100dvh;
   background: linear-gradient(180deg, var(--bg-soft), var(--bg) 320px);
