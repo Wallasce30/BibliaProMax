@@ -1028,9 +1028,9 @@ function AIStudio({ aiSettings, setAiSettings, onSaveSermon }) {
             <span>
               <strong>Gratuito (sem chave)</strong>
               <small>
-                Funciona na hora, sem cadastro. Limites: 1 geração por vez, cerca de 45 segundos
-                de espera entre gerações e até ~100 por dia. Modelo simples — bom para esboços
-                e análises rápidas.
+                Funciona na hora, sem cadastro, usando modelos gratuitos de terceiros.
+                Pode ter limites de uso e instabilidade em horários de pico — bom para
+                esboços e análises rápidas.
               </small>
             </span>
           </label>
