@@ -135,6 +135,7 @@ export function BibleReader({ onStudy, onSermon }) {
   const [search, setSearch] = useState('');
   const [showFavs, setShowFavs] = useState(false);
 
+  if (pos.version === 'ARC') pos.version = 'ARC09'; // código antigo salvo no aparelho
   const book = BOOKS[pos.book] || BOOKS[0];
   const chapter = Math.min(Math.max(1, pos.chapter), book.chapters);
   const cacheKey = `${pos.version}:${pos.book + 1}:${chapter}`;
