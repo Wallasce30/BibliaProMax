@@ -158,8 +158,10 @@ function drawPhoto(ctx, img, x, y, w, h, { zoom = 1, posX = 50, posY = 50, accen
     const scale = Math.min(w / iw, h / ih) * z;
     const dw = iw * scale;
     const dh = ih * scale;
-    const dx = x + (w - dw) * px;
-    const dy = y + (h - dh) * Math.max(py, 0.85);
+    // Livre nos dois sentidos: arrastar move a pessoa para cima/baixo e
+    // para os lados, inclusive um pouco além da caixa.
+    const dx = x + (w - dw) / 2 + (px - 0.5) * w * 0.9;
+    const dy = y + (h - dh) / 2 + (py - 0.5) * h * 1.1;
     ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,0.55)';
     ctx.shadowBlur = w * 0.045;
