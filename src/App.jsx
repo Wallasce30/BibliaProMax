@@ -1526,8 +1526,8 @@ function PosterStudio() {
               />
             </label>
             <p className="note">
-              Dica: você também pode <strong>arrastar a foto na prévia</strong> com o dedo
-              para enquadrar. O ajuste fica guardado para cada formato (quadrado, story e A4).
+              Dica: na prévia, <strong>arraste a foto com um dedo</strong> para mover e
+              <strong>pinçe com dois dedos</strong> para aumentar ou diminuir. O ajuste fica guardado para cada formato (quadrado, story e A4).
             </p>
           </>
         )}
