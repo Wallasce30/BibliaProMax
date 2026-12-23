@@ -182,7 +182,7 @@ export async function generateDevotionalPDF({ verse, dev, dateLabel }) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const W = doc.internal.pageSize.getWidth();
   const H = doc.internal.pageSize.getHeight();
-  const margin = 20;
+  const margin = 15;
   const maxWidth = W - margin * 2;
   const cream = [251, 246, 234];
   const gold = [168, 124, 32];
@@ -201,10 +201,10 @@ export async function generateDevotionalPDF({ verse, dev, dateLabel }) {
   };
 
   paintPage();
-  let y = 27;
+  let y = 23;
 
   const ensureSpace = (needed) => {
-    if (y + needed > H - 26) {
+    if (y + needed > H - 19) {
       doc.addPage();
       paintPage();
       y = 30;
@@ -282,57 +282,57 @@ export async function generateDevotionalPDF({ verse, dev, dateLabel }) {
 
   const cardSection = (num, title, keyword, text, icon, last = false) => {
     if (!text?.trim()) return;
-    const textX = margin + 34;
+    const textX = margin + 36;
     const innerWidth = W - margin - textX;
     doc.setFont('times', 'normal');
-    doc.setFontSize(12);
+    doc.setFontSize(14);
     const paragraphs = String(text).split(/\n+/).filter(Boolean)
       .map((para) => doc.splitTextToSize(para, innerWidth));
     const lineCount = paragraphs.reduce((sum, lines) => sum + lines.length, 0);
-    const blockHeight = Math.max(30, 16 + lineCount * 6.2 + (paragraphs.length - 1) * 2.5);
+    const blockHeight = Math.max(38, 17 + lineCount * 7.0 + (paragraphs.length - 1) * 3);
     ensureSpace(blockHeight + 6);
     const top = y;
     // ícone grande à esquerda
-    drawIcon(icon, margin + 11, top + 13);
+    drawIcon(icon, margin + 12, top + 16);
     // número + linha vertical
     doc.setFont('times', 'italic');
-    doc.setFontSize(13);
+    doc.setFontSize(16);
     doc.setTextColor(160, 92, 48);
-    doc.text(num, textX - 11, top + 5.5);
+    doc.text(num, textX - 14, top + 5.5);
     doc.setDrawColor(196, 178, 148);
     doc.setLineWidth(0.45);
     doc.line(textX - 4.5, top + 1, textX - 4.5, top + blockHeight - 4);
     // título
     doc.setFont('times', 'bold');
-    doc.setFontSize(15);
+    doc.setFontSize(19);
     doc.setTextColor(52, 58, 36);
     doc.text(title.toUpperCase(), textX, top + 5.5);
     // palavra-chave com marca-texto verde
     doc.setFont('times', 'italic');
-    doc.setFontSize(12.5);
+    doc.setFontSize(14.5);
     const kwWidth = doc.getTextWidth(keyword) + 7;
     doc.setFillColor(205, 216, 178);
-    doc.roundedRect(textX - 2, top + 8.2, kwWidth, 6.4, 3, 3, 'F');
+    doc.roundedRect(textX - 2, top + 8.6, kwWidth, 7.2, 3.4, 3.4, 'F');
     doc.setTextColor(74, 84, 48);
-    doc.text(keyword, textX + 1.5, top + 13);
+    doc.text(keyword, textX + 1.5, top + 13.8);
     // texto
-    let cy = top + 20.5;
+    let cy = top + 23;
     doc.setFont('times', 'normal');
-    doc.setFontSize(12);
+    doc.setFontSize(14);
     doc.setTextColor(...ink);
     paragraphs.forEach((lines, pi) => {
       for (const line of lines) {
         doc.text(line, textX, cy);
-        cy += 6.2;
+        cy += 7.0;
       }
-      if (pi < paragraphs.length - 1) cy += 2.5;
+      if (pi < paragraphs.length - 1) cy += 3;
     });
     y = top + blockHeight;
     if (!last) {
       doc.setDrawColor(216, 196, 164);
       doc.setLineWidth(0.4);
       doc.line(margin + 2, y + 1.5, W - margin - 2, y + 1.5);
-      y += 7;
+      y += 6;
     }
   };
 
@@ -345,10 +345,10 @@ export async function generateDevotionalPDF({ verse, dev, dateLabel }) {
 
   centered('DEVOCIONAL DO DIA', { font: 'helvetica', style: 'bold', size: 10, color: gold, gap: 1, lineHeight: 5 });
   if (dateLabel) centered(dateLabel, { font: 'helvetica', size: 9, color: muted, gap: 5, lineHeight: 4.5 });
-  if (dev?.titulo) centered(dev.titulo, { style: 'bold', size: 23, gap: 7, lineHeight: 10 });
+  if (dev?.titulo) centered(dev.titulo, { style: 'bold', size: 25, gap: 6, lineHeight: 11 });
 
   // Versículo em destaque
-  centered(`“${verse.text}”`, { style: 'italic', size: 16.5, gap: 3, lineHeight: 8.4 });
+  centered(`“${verse.text}”`, { style: 'italic', size: 18, gap: 3, lineHeight: 9.2 });
   doc.setDrawColor(...gold);
   doc.setLineWidth(0.7);
   doc.line(W / 2 - 12, y - 2, W / 2 + 12, y - 2);

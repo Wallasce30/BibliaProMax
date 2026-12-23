@@ -1115,3 +1115,21 @@ p { margin: 0 0 12px; }
   border-radius: 999px;
   padding: 2px 10px;
 }
+
+/* cards do devocional maiores */
+.devotional-card { padding: 22px 4px; gap: 16px; }
+.devotional-num { font-size: 1.3rem; }
+.devotional-card > div { padding-left: 18px; }
+.devotional-card h3 { font-size: 1.25rem; margin-bottom: 10px; }
+.devotional-card h3 em { font-size: 1.02rem; padding: 3px 12px; }
+.devotional-card p { font-size: 1.12rem; line-height: 1.7; }
+.devotional-verse { font-size: 1.22rem; }
+.devotional-title { font-size: 1.5rem; }
+
+/* letras do devocional maiores */
+.devotional-card p { font-size: 1.22rem; line-height: 1.75; }
+.devotional-card h3 { font-size: 1.4rem; }
+.devotional-card h3 em { font-size: 1.1rem; }
+.devotional-num { font-size: 1.45rem; }
+.devotional-verse { font-size: 1.35rem; line-height: 1.5; }
+.devotional-title { font-size: 1.65rem; }
