@@ -69,7 +69,7 @@ export async function removePhotoBackground(img, onProgress) {
   const result = segmenter.segment(source);
   const mask = result.categoryMask;
   if (!mask) throw new Error('O recortador não devolveu a máscara.');
-  const categories = mask.getAsUint8Array(); // 0 = fundo, 1 = pessoa
+  const categories = mask.getAsUint8Array(); // selfie segmenter: 0 = pessoa, 255 = fundo
   const maskW = mask.width;
   const maskH = mask.height;
 
@@ -82,7 +82,7 @@ export async function removePhotoBackground(img, onProgress) {
   let minX = maskW; let minY = maskH; let maxX = -1; let maxY = -1;
   let personPixels = 0;
   for (let i = 0; i < categories.length; i += 1) {
-    const isPerson = categories[i] !== 0;
+    const isPerson = categories[i] === 0;
     const o = i * 4;
     maskData.data[o] = 255;
     maskData.data[o + 1] = 255;
