@@ -7,8 +7,11 @@ servidor. Só sai do aparelho o texto que você enviar para a IA ao gerar algo.
 
 ## Funcionalidades
 
-- **Início** — versículo do dia, resumo (estudos, esboços, capítulos lidos e
-  progresso do plano), leitura de hoje e atalhos.
+- **Início** — versículo do dia em destaque, resumo (estudos, esboços,
+  capítulos lidos e progresso do plano), leitura de hoje e atalhos.
+- **Visual premium** — ícones próprios em SVG (sem emojis), navegação
+  inferior flutuante, dourado sobre preto de verdade no tema escuro e marfim
+  quente no tema claro; um único botão alterna Claro/Escuro.
 - **Bíblia completa** — leitura em duas versões: **ARC e ARA** (textos
   carregados pela API pública [Bolls](https://bolls.life); capítulos lidos
   ficam em cache no dispositivo para reler offline). Navegação por livro e

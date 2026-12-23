@@ -3,6 +3,7 @@
  * Tudo que é do usuário fica no localStorage do dispositivo. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BOOKS } from './data.js';
+import { Icon } from './icons.jsx';
 import { generateWithAI, parseLooseJSON } from './ai.js';
 
 /* ---------- utilidades locais ---------- */
@@ -83,7 +84,7 @@ export function MicButton({ onText, label = 'Ditar por voz' }) {
       aria-pressed={listening}
       title={label}
     >
-      {listening ? '⏹️ Ouvindo… toque para parar' : '🎤 Ditar'}
+      {listening ? <><Icon name="stop" size={15} /> Ouvindo… toque para parar</> : <><Icon name="mic" size={16} /> Ditar</>}
     </button>
   );
 }
@@ -223,7 +224,7 @@ export function BibleReader({ onStudy, onSermon }) {
   return (
     <>
       <div className="page-head">
-        <h1 className="page-title">📖 Bíblia</h1>
+        <h1 className="page-title with-icon"><span className="title-icon"><Icon name="book" size={22} /></span> Bíblia</h1>
         <span className="badge">{pos.version}</span>
       </div>
 
@@ -388,10 +389,10 @@ export function BibleReader({ onStudy, onSermon }) {
             className="btn primary"
             onClick={() => onStudy(reference, verses.map((v) => `${v.verse} ${v.text}`).join('\n'))}
           >
-            🔍 Estudar este capítulo
+            <Icon name="search" size={16} /> Estudar este capítulo
           </button>
           <button type="button" className="btn" onClick={() => onSermon(reference)}>
-            ✨ Gerar esboço deste texto
+            <Icon name="sparkles" size={16} /> Gerar esboço deste texto
           </button>
         </div>
         <p className="note">
@@ -459,7 +460,7 @@ export function AskAI({ aiSettings }) {
 
   return (
     <form className="card form" onSubmit={ask}>
-      <h2>🎤 Pergunte à IA</h2>
+      <h2 className="with-icon"><Icon name="mic" size={19} /> Pergunte à IA</h2>
       <p className="hint">
         Tire dúvidas de estudo bíblico por voz ou texto e ouça a resposta.
         {!voiceInputSupported() && ' (Neste navegador, o ditado por voz não está disponível — digite a pergunta.)'}
@@ -485,7 +486,7 @@ export function AskAI({ aiSettings }) {
           <p className="prewrap">{answer}</p>
           {'speechSynthesis' in window && (
             <button type="button" className="btn" onClick={listen}>
-              {speaking ? '⏹️ Parar de ouvir' : '🔊 Ouvir resposta'}
+              {speaking ? <><Icon name="stop" size={15} /> Parar de ouvir</> : <><Icon name="volume" size={16} /> Ouvir resposta</>}
             </button>
           )}
           <p className="note">A IA pode errar: confira as referências na sua Bíblia.</p>
@@ -567,7 +568,7 @@ export function Dictionary({ aiSettings }) {
   return (
     <>
       <div className="page-head">
-        <h1 className="page-title">📚 Dicionário bíblico</h1>
+        <h1 className="page-title with-icon"><span className="title-icon"><Icon name="dictionary" size={22} /></span> Dicionário bíblico</h1>
         <span className="badge">{saved.length} salvos</span>
       </div>
 
@@ -586,7 +587,7 @@ export function Dictionary({ aiSettings }) {
         <div className="row">
           <MicButton onText={(text) => setTerm(text)} />
           <button type="submit" className="btn primary" disabled={busy || !term.trim()}>
-            {busy ? 'Consultando…' : '🔍 Consultar'}
+            {busy ? 'Consultando…' : <><Icon name="search" size={16} /> Consultar</>}
           </button>
         </div>
         {error && <p className="ai-error" role="alert">{error}</p>}
@@ -647,9 +648,9 @@ export function Dictionary({ aiSettings }) {
 /* ---------- Planner ministerial ---------- */
 
 const PLANNER_SECTIONS = [
-  { id: 'events', label: '📅 Agenda' },
-  { id: 'prayers', label: '🙏 Orações' },
-  { id: 'visits', label: '🏠 Visitas' },
+  { id: 'events', label: 'Agenda' },
+  { id: 'prayers', label: 'Orações' },
+  { id: 'visits', label: 'Visitas' },
 ];
 
 export function Planner({ go }) {
@@ -697,7 +698,7 @@ export function Planner({ go }) {
   return (
     <>
       <div className="page-head">
-        <h1 className="page-title">🗂️ Planner ministerial</h1>
+        <h1 className="page-title with-icon"><span className="title-icon"><Icon name="calendar" size={22} /></span> Planner ministerial</h1>
       </div>
 
       <div className="chips" role="tablist" aria-label="Seções do planner">
@@ -714,7 +715,7 @@ export function Planner({ go }) {
           </button>
         ))}
         <button type="button" className="chip" onClick={() => go('esbocos')}>
-          🎙️ Arquivo de mensagens
+          <Icon name="scroll" size={16} /> Arquivo de mensagens
         </button>
       </div>
 
@@ -763,7 +764,7 @@ export function Planner({ go }) {
                     <><strong>{item.title}</strong><br /><small>{fmtDate(item.date)}{item.time ? ` · ${item.time}` : ''}{item.place ? ` · ${item.place}` : ''}</small></>
                   )}
                   {section === 'prayers' && (
-                    <><strong>{item.answered ? '✅ ' : '🙏 '}{item.name}</strong><br /><small>{item.request}</small></>
+                    <><strong>{item.name}</strong><br /><small>{item.request}</small></>
                   )}
                   {section === 'visits' && (
                     <><strong>{item.person}</strong><br /><small>{fmtDate(item.date)}{item.notes ? ` · ${item.notes}` : ''}</small></>

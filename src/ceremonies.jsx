@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CEREMONIES } from './ceremonies-data.js';
 import { generateCeremonyPDF } from './pdf.js';
+import { Icon } from './icons.jsx';
 
 function useLocalStorage(key, initialValue) {
   const [value, setValue] = useState(() => {
@@ -118,10 +119,10 @@ export function Ceremonies() {
 
         <div className="row ceremony-actions">
           <button type="button" className="btn primary" onClick={() => generateCeremonyPDF(c)}>
-            📄 Gerar PDF
+            <Icon name="file" size={16} /> Gerar PDF
           </button>
           <button type="button" className="btn" onClick={() => share(c)}>
-            📤 Compartilhar
+            <Icon name="share" size={16} /> Compartilhar
           </button>
           <button
             type="button"
@@ -129,32 +130,32 @@ export function Ceremonies() {
             aria-pressed={isFav}
             onClick={() => toggleFavorite(c.id)}
           >
-            {isFav ? '⭐ Favoritada' : '☆ Favoritar'}
+            {isFav ? <><Icon name="star" size={16} /> Favoritada</> : <><Icon name="star" size={16} /> Favoritar</>}
           </button>
         </div>
         {feedback && <p className="note" role="status">{feedback}</p>}
 
         <section>
-          <h2>🎯 Objetivo</h2>
+          <h2>Objetivo</h2>
           <p className="prewrap">{c.objective}</p>
         </section>
 
         <section>
-          <h2>📖 Base bíblica</h2>
+          <h2>Base bíblica</h2>
           <ul className="ceremony-list">
             {c.base.map((b) => <li key={b}>{b}</li>)}
           </ul>
         </section>
 
         <section>
-          <h2>🧺 Preparação</h2>
+          <h2>Preparação</h2>
           <ul className="ceremony-list">
             {c.preparation.map((p) => <li key={p}>{p}</li>)}
           </ul>
         </section>
 
         <section>
-          <h2>🪜 Roteiro passo a passo</h2>
+          <h2>Roteiro passo a passo</h2>
           <ol className="ceremony-steps">
             {c.script.map((s) => (
               <li key={s.title}>
@@ -166,7 +167,7 @@ export function Ceremonies() {
         </section>
 
         <section>
-          <h2>🗣️ Modelos de fala do dirigente</h2>
+          <h2>Modelos de fala do dirigente</h2>
           {c.speeches.map((s) => (
             <div key={s.title} className="ceremony-speech">
               <strong>{s.title}</strong>
@@ -176,14 +177,14 @@ export function Ceremonies() {
         </section>
 
         <section>
-          <h2>🎵 Hinos sugeridos (Harpa Cristã)</h2>
+          <h2>Hinos sugeridos (Harpa Cristã)</h2>
           <ul className="ceremony-list">
             {c.hymns.map((h) => <li key={h}>{h}</li>)}
           </ul>
         </section>
 
         <section>
-          <h2>🤲 Cuidados pastorais</h2>
+          <h2>Cuidados pastorais</h2>
           <ul className="ceremony-list">
             {c.care.map((p) => <li key={p}>{p}</li>)}
           </ul>
@@ -197,7 +198,7 @@ export function Ceremonies() {
   return (
     <>
       <section className="card">
-        <p className="eyebrow">🕊️ Manual de Cerimônia</p>
+        <p className="eyebrow">Manual de Cerimônia</p>
         <h1 className="page-title">Cerimônias da Assembleia de Deus</h1>
         <p className="hint">
           Como conduzir cada cerimônia: objetivo, base bíblica, preparação, roteiro
@@ -216,7 +217,7 @@ export function Ceremonies() {
           {[
             ['todas', 'Todas'],
             ['destaques', '⭐ Destaques'],
-            ['favoritas', '☆ Minhas favoritas'],
+            ['favoritas', 'Minhas favoritas'],
           ].map(([id, label]) => (
             <button
               key={id}

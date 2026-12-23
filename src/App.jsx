@@ -15,6 +15,7 @@ import {
 } from './poster.js';
 import { AskAI, BibleReader, Dictionary, MicButton, Planner } from './features.jsx';
 import { Ceremonies } from './ceremonies.jsx';
+import { Icon } from './icons.jsx';
 
 /* ---------- persistência local (tudo fica no dispositivo) ---------- */
 
@@ -49,21 +50,21 @@ const formatDate = (iso) =>
 /* ---------- app ---------- */
 
 const TABS = [
-  { id: 'inicio', label: 'Início', icon: '🏠' },
-  { id: 'biblia', label: 'Bíblia', icon: '📖' },
-  { id: 'ia', label: 'IA', icon: '✨' },
-  { id: 'esbocos', label: 'Esboços', icon: '🎙️' },
-  { id: 'cartaz', label: 'Cartaz', icon: '🎨' },
-  { id: 'mais', label: 'Mais', icon: '☰' },
+  { id: 'inicio', label: 'Início', icon: 'home' },
+  { id: 'biblia', label: 'Bíblia', icon: 'book' },
+  { id: 'ia', label: 'IA', icon: 'sparkles' },
+  { id: 'esbocos', label: 'Esboços', icon: 'scroll' },
+  { id: 'cartaz', label: 'Cartaz', icon: 'image' },
+  { id: 'mais', label: 'Mais', icon: 'grid' },
 ];
 
 const MORE_TABS = [
-  { id: 'livros', label: 'Livros da Bíblia', icon: '📚', hint: '66 livros e capítulos lidos' },
-  { id: 'exegese', label: 'Exegese guiada', icon: '🔍', hint: 'Estudos com ajuda da IA' },
-  { id: 'cerimonias', label: 'Manual de Cerimônia', icon: '🕊️', hint: 'Batismo, Santa Ceia, velório e mais' },
-  { id: 'dicionario', label: 'Dicionário bíblico', icon: '📚', hint: 'Termos, pessoas e lugares' },
-  { id: 'agenda', label: 'Planner ministerial', icon: '🗂️', hint: 'Agenda, orações e visitas' },
-  { id: 'plano', label: 'Plano de leitura', icon: '🗓️', hint: 'Novo Testamento em 90 dias' },
+  { id: 'livros', label: 'Livros da Bíblia', icon: 'books', hint: '66 livros e capítulos lidos' },
+  { id: 'exegese', label: 'Exegese guiada', icon: 'search', hint: 'Estudos com ajuda da IA' },
+  { id: 'cerimonias', label: 'Manual de Cerimônia', icon: 'dove', hint: 'Batismo, Santa Ceia, velório e mais' },
+  { id: 'dicionario', label: 'Dicionário bíblico', icon: 'dictionary', hint: 'Termos, pessoas e lugares' },
+  { id: 'agenda', label: 'Planner ministerial', icon: 'calendar', hint: 'Agenda, orações e visitas' },
+  { id: 'plano', label: 'Plano de leitura', icon: 'target', hint: 'Novo Testamento em 90 dias' },
 ];
 
 export default function App() {
@@ -114,7 +115,7 @@ export default function App() {
           aria-label={theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}
           title={theme === 'dark' ? 'Tema claro' : 'Tema escuro'}
         >
-          {theme === 'dark' ? '☀️ Claro' : '🌙 Escuro'}
+          <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={16} /> {theme === 'dark' ? 'Claro' : 'Escuro'}
         </button>
       </header>
 
@@ -173,7 +174,7 @@ export default function App() {
               className={tab === t.id ? 'more-item active' : 'more-item'}
               onClick={() => go(t.id)}
             >
-              <span aria-hidden="true">{t.icon}</span>
+              <span className="more-icon"><Icon name={t.icon} size={21} /></span>
               <span>
                 <strong>{t.label}</strong>
                 <small>{t.hint}</small>
@@ -198,7 +199,7 @@ export default function App() {
               aria-current={active ? 'page' : undefined}
               aria-expanded={isMore ? showMore : undefined}
             >
-              <span aria-hidden="true">{t.icon}</span>
+              <span className="tab-icon"><Icon name={t.icon} size={23} /></span>
               {t.label}
             </button>
           );
@@ -220,26 +221,33 @@ function Dashboard({ studies, sermons, plan, planDone, totalRead, go, openStudy,
   return (
     <>
       <section className="hero card">
-        <p className="eyebrow">{greeting} 🙏</p>
+        <div className="hero-top">
+          <p className="eyebrow">{greeting}</p>
+          <span className="hero-mark" aria-hidden="true"><Icon name="cross" size={18} /></span>
+        </div>
         <h1>Versículo do dia</h1>
         <blockquote>“{verse.text}”</blockquote>
-        <cite>{verse.ref}</cite>
+        <div className="hero-ref"><span className="hero-line" aria-hidden="true" /><cite>{verse.ref}</cite></div>
       </section>
 
       <section className="stats" aria-label="Resumo">
         <button type="button" className="stat card" onClick={() => go('exegese')}>
+          <span className="stat-icon"><Icon name="search" size={19} /></span>
           <strong>{studies.length}</strong>
           <span>{studies.length === 1 ? 'estudo de exegese' : 'estudos de exegese'}</span>
         </button>
         <button type="button" className="stat card" onClick={() => go('esbocos')}>
+          <span className="stat-icon"><Icon name="scroll" size={19} /></span>
           <strong>{sermons.length}</strong>
           <span>{sermons.length === 1 ? 'esboço de sermão' : 'esboços de sermão'}</span>
         </button>
         <button type="button" className="stat card" onClick={() => go('livros')}>
+          <span className="stat-icon"><Icon name="book" size={19} /></span>
           <strong>{totalRead}</strong>
           <span>{totalRead === 1 ? 'capítulo lido' : 'capítulos lidos'}</span>
         </button>
         <button type="button" className="stat card" onClick={() => go('plano')}>
+          <span className="stat-icon"><Icon name="target" size={19} /></span>
           <strong>{planPct}%</strong>
           <span>do plano de leitura</span>
         </button>
@@ -261,21 +269,53 @@ function Dashboard({ studies, sermons, plan, planDone, totalRead, go, openStudy,
             </button>
           </>
         ) : (
-          <p>🎉 Plano concluído! Você leu o Novo Testamento inteiro. Que tal recomeçar?</p>
+          <p>Plano concluído! Você leu o Novo Testamento inteiro. Que tal recomeçar?</p>
         )}
       </section>
 
       <section className="card">
         <h2>Atalhos</h2>
         <div className="shortcuts">
-          <button type="button" className="btn" onClick={() => go('exegese')}>🔍 Novo estudo de exegese</button>
-          <button type="button" className="btn" onClick={() => go('ia')}>✨ Gerar esboço com IA</button>
-          <button type="button" className="btn" onClick={() => go('esbocos')}>🎙️ Novo esboço de sermão</button>
-          <button type="button" className="btn" onClick={() => go('biblia')}>📖 Ler a Bíblia (ARC e ARA)</button>
-          <button type="button" className="btn" onClick={() => go('dicionario')}>📚 Dicionário bíblico</button>
-          <button type="button" className="btn" onClick={() => go('agenda')}>🗂️ Planner ministerial</button>
-          <button type="button" className="btn" onClick={() => go('cerimonias')}>🕊️ Manual de Cerimônia</button>
-          <button type="button" className="btn" onClick={() => go('livros')}>📚 Marcar capítulos lidos</button>
+          <button type="button" className="shortcut" onClick={() => go('exegese')}>
+            <span className="shortcut-icon"><Icon name="search" size={21} /></span>
+            <span className="shortcut-text"><strong>Novo estudo</strong><small>Exegese guiada com IA</small></span>
+            <Icon name="chevron" size={16} className="shortcut-chevron" />
+          </button>
+          <button type="button" className="shortcut" onClick={() => go('ia')}>
+            <span className="shortcut-icon"><Icon name="sparkles" size={21} /></span>
+            <span className="shortcut-text"><strong>Esboço com IA</strong><small>Gerar pregação completa</small></span>
+            <Icon name="chevron" size={16} className="shortcut-chevron" />
+          </button>
+          <button type="button" className="shortcut" onClick={() => go('esbocos')}>
+            <span className="shortcut-icon"><Icon name="feather" size={21} /></span>
+            <span className="shortcut-text"><strong>Novo esboço</strong><small>Escrever um sermão</small></span>
+            <Icon name="chevron" size={16} className="shortcut-chevron" />
+          </button>
+          <button type="button" className="shortcut" onClick={() => go('biblia')}>
+            <span className="shortcut-icon"><Icon name="book" size={21} /></span>
+            <span className="shortcut-text"><strong>Ler a Bíblia</strong><small>ARC e ARA</small></span>
+            <Icon name="chevron" size={16} className="shortcut-chevron" />
+          </button>
+          <button type="button" className="shortcut" onClick={() => go('dicionario')}>
+            <span className="shortcut-icon"><Icon name="dictionary" size={21} /></span>
+            <span className="shortcut-text"><strong>Dicionário</strong><small>Termos, pessoas e lugares</small></span>
+            <Icon name="chevron" size={16} className="shortcut-chevron" />
+          </button>
+          <button type="button" className="shortcut" onClick={() => go('agenda')}>
+            <span className="shortcut-icon"><Icon name="calendar" size={21} /></span>
+            <span className="shortcut-text"><strong>Planner</strong><small>Agenda, orações e visitas</small></span>
+            <Icon name="chevron" size={16} className="shortcut-chevron" />
+          </button>
+          <button type="button" className="shortcut" onClick={() => go('cerimonias')}>
+            <span className="shortcut-icon"><Icon name="dove" size={21} /></span>
+            <span className="shortcut-text"><strong>Cerimônias</strong><small>Manual da Assembleia de Deus</small></span>
+            <Icon name="chevron" size={16} className="shortcut-chevron" />
+          </button>
+          <button type="button" className="shortcut" onClick={() => go('livros')}>
+            <span className="shortcut-icon"><Icon name="books" size={21} /></span>
+            <span className="shortcut-text"><strong>Capítulos lidos</strong><small>Marcar sua leitura</small></span>
+            <Icon name="chevron" size={16} className="shortcut-chevron" />
+          </button>
         </div>
       </section>
 
@@ -286,14 +326,14 @@ function Dashboard({ studies, sermons, plan, planDone, totalRead, go, openStudy,
             {studies.slice(0, 3).map((s) => (
               <li key={s.id}>
                 <button type="button" onClick={() => openStudy(s.id)}>
-                  🔍 {s.reference} <small>· {formatDate(s.updatedAt)}</small>
+                  <Icon name="search" size={16} className="recent-icon" /> {s.reference} <small>· {formatDate(s.updatedAt)}</small>
                 </button>
               </li>
             ))}
             {sermons.slice(0, 3).map((s) => (
               <li key={s.id}>
                 <button type="button" onClick={() => openSermon(s.id)}>
-                  🎙️ {s.title} <small>· {formatDate(s.updatedAt)}</small>
+                  <Icon name="scroll" size={16} className="recent-icon" /> {s.title} <small>· {formatDate(s.updatedAt)}</small>
                 </button>
               </li>
             ))}
@@ -548,7 +588,7 @@ function Studies({ studies, setStudies, focusId, aiSettings, prefill }) {
         <h1>{editing.id ? 'Editar estudo' : 'Novo estudo de exegese'}</h1>
         <div className="ai-box">
           <p>
-            <strong>✨ Assistente de exegese com IA</strong>
+            <strong className="with-icon"><Icon name="sparkles" size={18} /> Assistente de exegese com IA</strong>
             <br />
             <small>
               Informe a referência (e cole o texto, se quiser) e a IA sugere contexto, palavras
@@ -556,7 +596,7 @@ function Studies({ studies, setStudies, focusId, aiSettings, prefill }) {
             </small>
           </p>
           <button type="button" className="btn primary" onClick={assistWithAI} disabled={aiBusy}>
-            {aiBusy ? 'Analisando com IA… pode levar até um minuto' : '✨ Analisar com IA'}
+            {aiBusy ? 'Analisando com IA… pode levar até um minuto' : <><Icon name="sparkles" size={17} /> Analisar com IA</>}
           </button>
           {aiError && <p className="ai-error" role="alert">{aiError}</p>}
         </div>
@@ -610,7 +650,7 @@ function Studies({ studies, setStudies, focusId, aiSettings, prefill }) {
               Editar
             </button>
             <button type="button" className="btn" onClick={() => generateSermonPDF(viewing)}>
-              📄 Gerar PDF
+              <Icon name="file" size={17} /> Gerar PDF
             </button>
             <button type="button" className="btn danger" onClick={() => remove(viewing)}>
               Excluir
@@ -866,7 +906,7 @@ function Sermons({ sermons, setSermons, focusId, go }) {
             <section><h2>Oração final</h2><p className="prewrap">{viewing.prayer}</p></section>
           )}
           {viewing.aiGenerated && (
-            <p className="note">✨ Esboço gerado com ajuda de IA. Confira as referências bíblicas antes de pregar.</p>
+            <p className="note">Esboço gerado com ajuda de IA. Confira as referências bíblicas antes de pregar.</p>
           )}
           <div className="row">
             <button
@@ -891,7 +931,7 @@ function Sermons({ sermons, setSermons, focusId, go }) {
         <h1 className="page-title">Esboços de sermão</h1>
         <div className="row head-actions">
           <button type="button" className="btn" onClick={() => go('ia')}>
-            ✨ Gerar com IA
+            <Icon name="sparkles" size={17} /> Gerar com IA
           </button>
           <button type="button" className="btn primary" onClick={() => setEditing(emptySermon())}>
             + Novo esboço
@@ -914,7 +954,7 @@ function Sermons({ sermons, setSermons, focusId, go }) {
           {sermons.length === 0 && (
             <div className="row empty-actions">
               <button type="button" className="btn primary" onClick={() => go('ia')}>
-                ✨ Gerar meu primeiro esboço com IA
+                <Icon name="sparkles" size={17} /> Gerar meu primeiro esboço com IA
               </button>
               <button type="button" className="btn" onClick={() => setEditing(emptySermon())}>
                 Criar manualmente
@@ -927,7 +967,7 @@ function Sermons({ sermons, setSermons, focusId, go }) {
           {visible.map((sermon) => (
             <li key={sermon.id}>
               <button type="button" className="item card" onClick={() => setViewing(sermon)}>
-                <strong>{sermon.aiGenerated ? '✨ ' : ''}{sermon.title}</strong>
+                <strong>{sermon.title}</strong>
                 <small>
                   {[sermon.baseText, sermon.theme].filter(Boolean).join(' · ')}
                   {(sermon.baseText || sermon.theme) && ' · '}
@@ -996,7 +1036,7 @@ function AIStudio({ aiSettings, setAiSettings, onSaveSermon, prefill }) {
   return (
     <>
       <div className="page-head">
-        <h1 className="page-title">✨ IA ministerial</h1>
+        <h1 className="page-title with-icon"><span className="title-icon"><Icon name="sparkles" size={22} /></span> IA ministerial</h1>
         <span className="badge">
           {aiSettings.provider === 'gemini' ? 'Gemini (minha chave)' : 'Gratuito (sem chave)'}
         </span>
@@ -1068,7 +1108,7 @@ function AIStudio({ aiSettings, setAiSettings, onSaveSermon, prefill }) {
             ? aiSettings.provider === 'gemini'
               ? 'Gerando esboço…'
               : 'Gerando esboço… pode levar até um minuto no modo gratuito'
-            : '✨ Gerar esboço com IA'}
+            : <><Icon name="sparkles" size={18} /> Gerar esboço com IA</>}
         </button>
         {error && <p className="ai-error" role="alert">{error}</p>}
         <p className="note">
@@ -1119,10 +1159,10 @@ function AIStudio({ aiSettings, setAiSettings, onSaveSermon, prefill }) {
           )}
           <div className="row">
             <button type="button" className="btn primary" onClick={() => onSaveSermon(result)}>
-              💾 Salvar nos meus esboços
+              <Icon name="save" size={17} /> Salvar nos meus esboços
             </button>
             <button type="button" className="btn" onClick={() => generateSermonPDF(result)}>
-              📄 Gerar PDF
+              <Icon name="file" size={17} /> Gerar PDF
             </button>
             <button type="button" className="btn" onClick={() => setResult(null)}>
               Descartar
@@ -1135,7 +1175,7 @@ function AIStudio({ aiSettings, setAiSettings, onSaveSermon, prefill }) {
       <AskAI aiSettings={aiSettings} />
 
       <section className="card form">
-        <h2>⚙️ Configuração da IA</h2>
+        <h2 className="with-icon"><Icon name="settings" size={19} /> Configuração da IA</h2>
         <div className="provider-options" role="radiogroup" aria-label="Provedor de IA">
           <label className={aiSettings.provider === 'gratuito' ? 'provider active' : 'provider'}>
             <input
@@ -1504,7 +1544,7 @@ function PosterStudio() {
   return (
     <>
       <section className="card form">
-        <h2>🎨 Cartaz de divulgação</h2>
+        <h2 className="with-icon"><Icon name="image" size={20} /> Cartaz de divulgação</h2>
         <p className="note">
           Monte o cartaz do culto ou da pregação: anexe a foto de quem vai ministrar,
           preencha tema, dia, hora e local, escolha um fundo e baixe a imagem pronta
@@ -1697,7 +1737,7 @@ function PosterStudio() {
         />
         <div className="row">
           <button type="button" className="btn primary" onClick={download}>
-            📥 Baixar imagem (PNG)
+            <Icon name="download" size={17} /> Baixar imagem (PNG)
           </button>
           {canShare && (
             <button type="button" className="btn" onClick={share}>
@@ -1735,7 +1775,7 @@ function ReadingPlan({ plan, planDone, setPlanDone }) {
           {planDone.length} de {plan.length} dias concluídos ({pct}%).
           {nextDay
             ? <> Próxima leitura: <strong>Dia {nextDay.day} — {nextDay.label}</strong>.</>
-            : ' 🎉 Plano concluído, parabéns!'}
+            : ' Plano concluído, parabéns!'}
         </p>
         <div className="progress" aria-hidden="true"><div style={{ width: `${pct}%` }} /></div>
         <div className="row">
