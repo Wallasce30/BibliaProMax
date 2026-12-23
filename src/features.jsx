@@ -109,7 +109,7 @@ export const stopSpeaking = () => {
 /* ---------- Bíblia completa (ARC, ARA, NVI via API Bolls) ---------- */
 
 export const BIBLE_VERSIONS = [
-  { id: 'ARC', label: 'ARC — Almeida Revista e Corrigida' },
+  { id: 'ARC09', label: 'ARC — Almeida Revista e Corrigida' },
   { id: 'ARA', label: 'ARA — Almeida Revista e Atualizada' },
   { id: 'NVI', label: 'NVI — Nova Versão Internacional' },
 ];
