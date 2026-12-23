@@ -1,4 +1,4 @@
-/* IA integrada do Bíblia Exegese Pro.
+/* IA integrada do Assistente Ministerial.
  *
  * O app é um site estático (GitHub Pages), sem backend: nenhuma chave fica
  * no código. Dois provedores:

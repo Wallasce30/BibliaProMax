@@ -1,4 +1,4 @@
-# Bíblia Exegese Pro
+# Assistente Ministerial
 
 Assistente ministerial para estudo bíblico e exegese, em português, instalável
 no celular (PWA), com **IA integrada** para gerar esboços de pregação e ajudar
@@ -9,6 +9,23 @@ servidor. Só sai do aparelho o texto que você enviar para a IA ao gerar algo.
 
 - **Início** — versículo do dia, resumo (estudos, esboços, capítulos lidos e
   progresso do plano), leitura de hoje e atalhos.
+- **Bíblia completa** — leitura em três versões: **ARC, ARA e NVI** (textos
+  carregados pela API pública [Bolls](https://bolls.life); capítulos lidos
+  ficam em cache no dispositivo para reler offline). Navegação por livro e
+  capítulo, busca dentro do capítulo, marcação de versículos com 5 cores,
+  favoritos, tamanho da fonte ajustável e atalhos "Estudar este capítulo"
+  (exegese) e "Gerar esboço deste texto" (IA). Para uso comercial, verifique
+  as licenças das traduções com os detentores de direitos.
+- **Voz** — dite o tema/texto base do esboço e use o "Pergunte à IA" para
+  dúvidas de estudo bíblico por voz ou texto, com resposta falada
+  (Web Speech API em pt-BR, quando o navegador suporta).
+- **Dicionário bíblico** — busca de termos, pessoas, lugares e palavras no
+  original, com verbete gerado pela IA (significado, origem, referências,
+  contexto e aplicação) e atalhos de termos frequentes; verbetes consultados
+  ficam salvos no dispositivo.
+- **Planner ministerial** — agenda de compromissos, pedidos de oração (com
+  marcação de respondido) e registro de visitas, tudo local; o arquivo de
+  mensagens são os Esboços.
 - **Livros da Bíblia** — os 66 livros com testamento e número de capítulos,
   busca, filtro Antigo/Novo Testamento e marcação de capítulos lidos.
 - **Exegese guiada** — crie estudos com referência, texto bíblico colado por
@@ -71,9 +88,10 @@ gera algo. Você pode apagá-la a qualquer momento na mesma tela.
 
 ## Limitações
 
-- O texto bíblico completo **não** vem embutido no app (direitos autorais e
-  tamanho). Nos estudos, cole o texto da sua Bíblia ou do seu aplicativo
-  preferido.
+- Os textos bíblicos (ARC, ARA, NVI) são fornecidos pela API pública Bolls e
+  precisam de internet na primeira leitura de cada capítulo (depois ficam em
+  cache). Para uso comercial/venda, é preciso verificar as licenças das
+  traduções com os detentores de direitos.
 - Os dados ficam no `localStorage` do navegador/dispositivo (incluindo a
   chave do Gemini, se você salvar uma). Limpar os dados do navegador apaga
   estudos, esboços, marcações e a chave — não há sincronização nem backup

@@ -11,6 +11,7 @@ import {
 } from './ai.js';
 import { generateSermonPDF } from './pdf.js';
 import { POSTER_FORMATS, POSTER_STYLES, drawPoster } from './poster.js';
+import { AskAI, BibleReader, Dictionary, MicButton, Planner } from './features.jsx';
 
 /* ---------- persistência local (tudo fica no dispositivo) ---------- */
 
@@ -46,12 +47,19 @@ const formatDate = (iso) =>
 
 const TABS = [
   { id: 'inicio', label: 'Início', icon: '🏠' },
-  { id: 'livros', label: 'Livros', icon: '📖' },
-  { id: 'exegese', label: 'Exegese', icon: '🔍' },
-  { id: 'esbocos', label: 'Esboços', icon: '🎙️' },
+  { id: 'biblia', label: 'Bíblia', icon: '📖' },
   { id: 'ia', label: 'IA', icon: '✨' },
+  { id: 'esbocos', label: 'Esboços', icon: '🎙️' },
   { id: 'cartaz', label: 'Cartaz', icon: '🎨' },
-  { id: 'plano', label: 'Plano', icon: '🗓️' },
+  { id: 'mais', label: 'Mais', icon: '☰' },
+];
+
+const MORE_TABS = [
+  { id: 'livros', label: 'Livros da Bíblia', icon: '📚', hint: '66 livros e capítulos lidos' },
+  { id: 'exegese', label: 'Exegese guiada', icon: '🔍', hint: 'Estudos com ajuda da IA' },
+  { id: 'dicionario', label: 'Dicionário bíblico', icon: '📚', hint: 'Termos, pessoas e lugares' },
+  { id: 'agenda', label: 'Planner ministerial', icon: '🗂️', hint: 'Agenda, orações e visitas' },
+  { id: 'plano', label: 'Plano de leitura', icon: '🗓️', hint: 'Novo Testamento em 90 dias' },
 ];
 
 export default function App() {
@@ -64,11 +72,15 @@ export default function App() {
   const [aiSettings, setAiSettings] = useLocalStorage('bep:aiSettings', DEFAULT_AI_SETTINGS);
   const [focusStudyId, setFocusStudyId] = useState(null);
   const [focusSermonId, setFocusSermonId] = useState(null);
+  const [showMore, setShowMore] = useState(false);
+  const [studyPrefill, setStudyPrefill] = useState(null);
+  const [aiPrefill, setAiPrefill] = useState(null);
 
   const plan = useMemo(buildReadingPlan, []);
   const totalRead = Object.values(readChapters).reduce((sum, arr) => sum + arr.length, 0);
 
   const go = (next) => {
+    setShowMore(false);
     setTab(next);
     window.scrollTo({ top: 0 });
   };
@@ -87,8 +99,8 @@ export default function App() {
         <div className="brand">
           <img src="./icons/icon.svg" alt="" width="38" height="38" />
           <div>
-            <strong>Bíblia Exegese Pro</strong>
-            <small>Assistente ministerial</small>
+            <strong>Assistente Ministerial</strong>
+            <small>Estudo bíblico e pregação</small>
           </div>
         </div>
         <button
@@ -115,11 +127,19 @@ export default function App() {
             openSermon={(id) => { setFocusSermonId(id); go('esbocos'); }}
           />
         )}
+        {tab === 'biblia' && (
+          <BibleReader
+            onStudy={(reference, text) => { setStudyPrefill({ reference, text, nonce: Date.now() }); go('exegese'); }}
+            onSermon={(reference) => { setAiPrefill({ baseText: reference, nonce: Date.now() }); go('ia'); }}
+          />
+        )}
+        {tab === 'dicionario' && <Dictionary aiSettings={aiSettings} />}
+        {tab === 'agenda' && <Planner go={go} />}
         {tab === 'livros' && (
           <Books readChapters={readChapters} setReadChapters={setReadChapters} />
         )}
         {tab === 'exegese' && (
-          <Studies studies={studies} setStudies={setStudies} focusId={focusStudyId} aiSettings={aiSettings} />
+          <Studies studies={studies} setStudies={setStudies} focusId={focusStudyId} aiSettings={aiSettings} prefill={studyPrefill} />
         )}
         {tab === 'esbocos' && (
           <Sermons sermons={sermons} setSermons={setSermons} focusId={focusSermonId} go={go} />
@@ -129,6 +149,7 @@ export default function App() {
             aiSettings={aiSettings}
             setAiSettings={setAiSettings}
             onSaveSermon={saveAISermon}
+            prefill={aiPrefill}
           />
         )}
         {tab === 'cartaz' && <PosterStudio />}
@@ -137,19 +158,46 @@ export default function App() {
         )}
       </main>
 
+      {showMore && (
+        <div className="more-sheet" role="menu" aria-label="Mais opções">
+          {MORE_TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="menuitem"
+              className={tab === t.id ? 'more-item active' : 'more-item'}
+              onClick={() => go(t.id)}
+            >
+              <span aria-hidden="true">{t.icon}</span>
+              <span>
+                <strong>{t.label}</strong>
+                <small>{t.hint}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+
       <nav className="tabbar" aria-label="Navegação principal">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            className={tab === t.id ? 'tab active' : 'tab'}
-            onClick={() => go(t.id)}
-            aria-current={tab === t.id ? 'page' : undefined}
-          >
-            <span aria-hidden="true">{t.icon}</span>
-            {t.label}
-          </button>
-        ))}
+        {TABS.map((t) => {
+          const isMore = t.id === 'mais';
+          const active = isMore
+            ? showMore || MORE_TABS.some((m) => m.id === tab)
+            : tab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              className={active ? 'tab active' : 'tab'}
+              onClick={() => (isMore ? setShowMore(!showMore) : go(t.id))}
+              aria-current={active ? 'page' : undefined}
+              aria-expanded={isMore ? showMore : undefined}
+            >
+              <span aria-hidden="true">{t.icon}</span>
+              {t.label}
+            </button>
+          );
+        })}
       </nav>
     </div>
   );
@@ -218,7 +266,10 @@ function Dashboard({ studies, sermons, plan, planDone, totalRead, go, openStudy,
           <button type="button" className="btn" onClick={() => go('exegese')}>🔍 Novo estudo de exegese</button>
           <button type="button" className="btn" onClick={() => go('ia')}>✨ Gerar esboço com IA</button>
           <button type="button" className="btn" onClick={() => go('esbocos')}>🎙️ Novo esboço de sermão</button>
-          <button type="button" className="btn" onClick={() => go('livros')}>📖 Marcar capítulos lidos</button>
+          <button type="button" className="btn" onClick={() => go('biblia')}>📖 Ler a Bíblia (ARC, ARA, NVI)</button>
+          <button type="button" className="btn" onClick={() => go('dicionario')}>📚 Dicionário bíblico</button>
+          <button type="button" className="btn" onClick={() => go('agenda')}>🗂️ Planner ministerial</button>
+          <button type="button" className="btn" onClick={() => go('livros')}>📚 Marcar capítulos lidos</button>
         </div>
       </section>
 
@@ -246,8 +297,8 @@ function Dashboard({ studies, sermons, plan, planDone, totalRead, go, openStudy,
 
       <p className="note">
         Tudo o que você cria aqui fica salvo apenas neste dispositivo. Só sai daqui o texto que
-        você enviar para a IA ao gerar um esboço ou análise. O texto bíblico não vem embutido no
-        app: nos estudos, cole o texto da sua Bíblia ou do seu aplicativo preferido.
+        você enviar para a IA ao gerar um esboço ou análise. Na aba Bíblia, os textos (ARC, ARA
+        e NVI) são carregados pela internet e os capítulos lidos ficam salvos para reler offline.
       </p>
     </>
   );
@@ -406,12 +457,20 @@ const STUDY_FIELDS = [
 const emptyStudy = () =>
   Object.fromEntries(STUDY_FIELDS.map(([key]) => [key, '']));
 
-function Studies({ studies, setStudies, focusId, aiSettings }) {
+function Studies({ studies, setStudies, focusId, aiSettings, prefill }) {
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState(null); // null | {id?, ...campos}
   const [viewing, setViewing] = useState(() => studies.find((s) => s.id === focusId) || null);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState('');
+
+  useEffect(() => {
+    if (prefill) {
+      setViewing(null);
+      setEditing({ ...emptyStudy(), reference: prefill.reference, text: prefill.text || '' });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefill?.nonce]);
 
   const assistWithAI = async () => {
     if (!editing.reference.trim()) {
@@ -879,7 +938,7 @@ function Sermons({ sermons, setSermons, focusId, go }) {
 
 /* ---------- IA: gerador de esboço + configurações ---------- */
 
-function AIStudio({ aiSettings, setAiSettings, onSaveSermon }) {
+function AIStudio({ aiSettings, setAiSettings, onSaveSermon, prefill }) {
   const [form, setForm] = useState({
     theme: '', baseText: '', audience: 'Igreja (culto de domingo)',
     duration: '30 a 40 minutos', style: 'Expositivo', notes: '',
@@ -891,6 +950,11 @@ function AIStudio({ aiSettings, setAiSettings, onSaveSermon }) {
   const [keySavedMsg, setKeySavedMsg] = useState('');
 
   const set = (key, value) => setForm({ ...form, [key]: value });
+
+  useEffect(() => {
+    if (prefill?.baseText) setForm((prev) => ({ ...prev, baseText: prefill.baseText }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefill?.nonce]);
 
   const generate = async (event) => {
     event.preventDefault();
@@ -944,11 +1008,19 @@ function AIStudio({ aiSettings, setAiSettings, onSaveSermon }) {
           <input value={form.theme} placeholder="Ex.: Deus transforma o mal em bem"
             onChange={(e) => set('theme', e.target.value)} />
         </label>
+        <div className="row">
+          <MicButton onText={(text) => set('theme', form.theme ? `${form.theme} ${text}` : text)} />
+          <span className="hint">Dite o tema por voz, se quiser.</span>
+        </div>
         <label>
           Texto base
           <input value={form.baseText} placeholder="Ex.: Gênesis 50:20"
             onChange={(e) => set('baseText', e.target.value)} />
         </label>
+        <div className="row">
+          <MicButton onText={(text) => set('baseText', text)} />
+          <span className="hint">Ou dite a referência, ex.: “Lucas capítulo dez”.</span>
+        </div>
         <div className="form-grid">
           <label>
             Público-alvo
@@ -1053,6 +1125,8 @@ function AIStudio({ aiSettings, setAiSettings, onSaveSermon }) {
           <p className="note">Depois de salvar, você pode editar qualquer parte do esboço.</p>
         </article>
       )}
+
+      <AskAI aiSettings={aiSettings} />
 
       <section className="card form">
         <h2>⚙️ Configuração da IA</h2>
@@ -1168,6 +1242,11 @@ function PosterStudio() {
   const style = POSTER_STYLES.find((s) => s.id === form.estilo) || POSTER_STYLES[0];
   const format = POSTER_FORMATS.find((f) => f.id === form.formato) || POSTER_FORMATS[0];
   const set = (key, value) => setForm({ ...form, [key]: value });
+
+  useEffect(() => {
+    if (prefill?.baseText) setForm((prev) => ({ ...prev, baseText: prefill.baseText }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefill?.nonce]);
 
   useEffect(() => {
     if (canvasRef.current) drawPoster(canvasRef.current, { form, style, format, photo });

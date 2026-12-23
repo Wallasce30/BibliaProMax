@@ -1,4 +1,4 @@
-/* Bíblia Exegese Pro — tema índigo, mobile-first, claro/escuro */
+/* Assistente Ministerial — mobile-first, tema claro/preto */
 
 * { box-sizing: border-box; }
 
@@ -75,7 +75,7 @@ body { margin: 0; }
   inset: auto 0 0 0;
   z-index: 10;
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   background: color-mix(in srgb, var(--bg-soft) 94%, transparent);
   backdrop-filter: blur(10px);
   border-top: 1px solid var(--border);
@@ -503,4 +503,89 @@ p { margin: 0 0 12px; }
 }
 .form input[type='file'] {
   padding: 10px 12px;
+}
+
+
+/* ---------- folha "Mais" ---------- */
+.more-sheet {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.more-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  padding: 12px;
+  cursor: pointer;
+}
+.more-item > span:first-child { font-size: 1.3rem; }
+.more-item strong { display: block; }
+.more-item small { color: var(--muted); }
+.more-item.active { background: var(--surface-2); }
+@media (min-width: 900px) {
+  .more-sheet { left: 212px; right: auto; bottom: 16px; width: 320px; }
+}
+
+/* ---------- Bíblia ---------- */
+.bible-text .verse {
+  display: inline;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.75;
+  text-align: left;
+  padding: 2px 3px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.bible-text .verse sup { color: var(--gold); font-weight: 700; font-size: 0.68em; }
+.bible-text .verse.selected { outline: 2px solid var(--accent); }
+.bible-text .verse.match { background: rgba(245, 197, 66, 0.28); }
+.verse-actions {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px dashed var(--border);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+.mark-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  cursor: pointer;
+}
+.bible-nav { justify-content: space-between; }
+.fav-item, .planner-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 2px;
+}
+.planner-actions { margin-top: 0; flex: none; }
+
+/* ---------- voz ---------- */
+.btn.mic.listening {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
 }

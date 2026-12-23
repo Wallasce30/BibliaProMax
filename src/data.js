@@ -1,5 +1,5 @@
 // Dados de referência do app: os 66 livros, versículos do dia e o plano de leitura.
-// Nenhum texto bíblico completo é embutido — nos estudos, o texto é colado pelo usuário.
+// O texto bíblico é carregado pela API Bolls (aba Bíblia); aqui ficam só os metadados.
 
 // [nome, testamento ('AT' | 'NT'), nº de capítulos]
 const RAW_BOOKS = [

@@ -49,7 +49,7 @@ export async function generateSermonPDF(sermon) {
   };
 
   // Cabeçalho
-  write('Bíblia Exegese Pro — Esboço de pregação', { size: 9, gap: 4 });
+  write('Assistente Ministerial — Esboço de pregação', { size: 9, gap: 4 });
   write(sermon.title || 'Esboço de pregação', { size: 19, bold: true, gap: 3, lineHeight: 8.5 });
   if (sermon.baseText) write(`Texto base: ${sermon.baseText}`, { bold: true });
   if (sermon.theme) write(`Tema: ${sermon.theme}`);
