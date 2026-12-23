@@ -1018,3 +1018,26 @@ p { margin: 0 0 12px; }
   gap: 7px;
   margin-top: 12px;
 }
+.devotional-card {
+  margin-top: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--gold);
+  border-radius: 18px;
+  background: linear-gradient(160deg, var(--surface-2), var(--surface));
+  box-shadow: var(--shadow-sm);
+}
+.devotional-card h3 {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.devotional-card p {
+  margin: 0 0 10px;
+  font-size: 1.02rem;
+  line-height: 1.65;
+}
+.devotional-card p:last-child { margin-bottom: 0; }

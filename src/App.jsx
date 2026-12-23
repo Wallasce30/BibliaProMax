@@ -497,14 +497,23 @@ function Devotional({ verse, aiSettings, onClose }) {
         )}
         {dev && (
           <>
-            {dev.reflexao.split(/\n+/).filter(Boolean).map((para, i) => (
-              <p key={i} className="devotional-text">{para}</p>
-            ))}
+            <section className="devotional-card">
+              <h3>Reflexão</h3>
+              {dev.reflexao.split(/\n+/).filter(Boolean).map((para, i) => (
+                <p key={i}>{para}</p>
+              ))}
+            </section>
             {dev.aplicacao && (
-              <p className="devotional-text"><strong>Para hoje:</strong> {dev.aplicacao}</p>
+              <section className="devotional-card">
+                <h3>Para hoje</h3>
+                <p>{dev.aplicacao}</p>
+              </section>
             )}
             {dev.oracao && (
-              <p className="devotional-text"><strong>Oração:</strong> {dev.oracao}</p>
+              <section className="devotional-card">
+                <h3>Oração</h3>
+                <p>{dev.oracao}</p>
+              </section>
             )}
           </>
         )}

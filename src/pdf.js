@@ -244,14 +244,41 @@ export async function generateDevotionalPDF({ verse, dev, dateLabel }) {
     y += gap - 2;
   };
 
-  const sectionTitle = (text) => {
-    ensureSpace(12);
-    y += 2;
+  const cardSection = (title, text) => {
+    if (!text?.trim()) return;
+    const innerWidth = maxWidth - 14;
+    doc.setFont('times', 'normal');
+    doc.setFontSize(12.5);
+    const paragraphs = String(text).split(/\n+/).filter(Boolean)
+      .map((para) => doc.splitTextToSize(para, innerWidth));
+    const lineCount = paragraphs.reduce((sum, lines) => sum + lines.length, 0);
+    const cardHeight = 13 + lineCount * 6.8 + (paragraphs.length - 1) * 3 + 6;
+    ensureSpace(cardHeight + 5);
+    // fundo do card
+    doc.setFillColor(255, 252, 244);
+    doc.setDrawColor(...goldSoft);
+    doc.setLineWidth(0.45);
+    doc.roundedRect(margin - 4, y - 6, maxWidth + 8, cardHeight, 4, 4, 'FD');
+    // faixa dourada lateral
+    doc.setFillColor(...gold);
+    doc.roundedRect(margin - 4, y - 6, 2.2, cardHeight, 1, 1, 'F');
+    let cy = y + 1;
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10.5);
+    doc.setFontSize(11.5);
     doc.setTextColor(...gold);
-    doc.text(text.toUpperCase(), margin, y);
-    y += 6.5;
+    doc.text(title.toUpperCase(), margin + 3, cy);
+    cy += 7.5;
+    doc.setFont('times', 'normal');
+    doc.setFontSize(12.5);
+    doc.setTextColor(...ink);
+    paragraphs.forEach((lines, pi) => {
+      for (const line of lines) {
+        doc.text(line, margin + 3, cy);
+        cy += 6.8;
+      }
+      if (pi < paragraphs.length - 1) cy += 3;
+    });
+    y += cardHeight + 5;
   };
 
   // Cruz dourada
@@ -263,28 +290,19 @@ export async function generateDevotionalPDF({ verse, dev, dateLabel }) {
 
   centered('DEVOCIONAL DO DIA', { font: 'helvetica', style: 'bold', size: 10, color: gold, gap: 1, lineHeight: 5 });
   if (dateLabel) centered(dateLabel, { font: 'helvetica', size: 9, color: muted, gap: 5, lineHeight: 4.5 });
-  if (dev?.titulo) centered(dev.titulo, { style: 'bold', size: 21, gap: 6, lineHeight: 9 });
+  if (dev?.titulo) centered(dev.titulo, { style: 'bold', size: 23, gap: 7, lineHeight: 10 });
 
   // Versículo em destaque
-  centered(`“${verse.text}”`, { style: 'italic', size: 15, gap: 3, lineHeight: 7.6 });
+  centered(`“${verse.text}”`, { style: 'italic', size: 16.5, gap: 3, lineHeight: 8.4 });
   doc.setDrawColor(...gold);
   doc.setLineWidth(0.7);
   doc.line(W / 2 - 12, y - 2, W / 2 + 12, y - 2);
   y += 3.5;
   centered(verse.ref, { font: 'helvetica', style: 'bold', size: 11, color: gold, gap: 7, lineHeight: 5.5 });
 
-  if (dev?.reflexao) {
-    sectionTitle('Reflexão');
-    body(dev.reflexao);
-  }
-  if (dev?.aplicacao) {
-    sectionTitle('Para hoje');
-    body(dev.aplicacao);
-  }
-  if (dev?.oracao) {
-    sectionTitle('Oração');
-    body(dev.oracao);
-  }
+  cardSection('Reflexão', dev?.reflexao);
+  cardSection('Para hoje', dev?.aplicacao);
+  cardSection('Oração', dev?.oracao);
 
   // Rodapé
   const total = doc.getNumberOfPages();
