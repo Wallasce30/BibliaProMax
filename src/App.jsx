@@ -357,15 +357,9 @@ function Dashboard({ studies, sermons, plan, planDone, totalRead, go, openStudy,
         </section>
       )}
 
-      <p className="note">
-        Tudo o que você cria aqui fica salvo apenas neste dispositivo. Só sai daqui o texto que
-        você enviar para a IA ao gerar um esboço ou análise. Na aba Bíblia, os textos (ARC, ARA
-        e ARA) são carregados pela internet e os capítulos lidos ficam salvos para reler offline.
-      </p>
     </>
   );
 }
-
 
 /* ---------- devocional do versículo do dia ---------- */
 
