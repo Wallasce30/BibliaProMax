@@ -106,12 +106,11 @@ export const stopSpeaking = () => {
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 };
 
-/* ---------- Bíblia completa (ARC, ARA, NVI via API Bolls) ---------- */
+/* ---------- Bíblia completa (ARC e ARA via API Bolls) ---------- */
 
 export const BIBLE_VERSIONS = [
   { id: 'ARC09', label: 'ARC — Almeida Revista e Corrigida' },
   { id: 'ARA', label: 'ARA — Almeida Revista e Atualizada' },
-  { id: 'NVI', label: 'NVI — Nova Versão Internacional' },
 ];
 
 const MARK_COLORS = [
@@ -136,6 +135,7 @@ export function BibleReader({ onStudy, onSermon }) {
   const [showFavs, setShowFavs] = useState(false);
 
   if (pos.version === 'ARC') pos.version = 'ARC09'; // código antigo salvo no aparelho
+  if (pos.version === 'NVI') pos.version = 'ARA'; // NVI removida (editora bloqueou a fonte)
   const book = BOOKS[pos.book] || BOOKS[0];
   const chapter = Math.min(Math.max(1, pos.chapter), book.chapters);
   const cacheKey = `${pos.version}:${pos.book + 1}:${chapter}`;
