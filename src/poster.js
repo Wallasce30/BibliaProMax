@@ -346,7 +346,7 @@ function drawLogo(ctx, logo, W, H, u, { position, sizePct, topY, bottomY }) {
   const iw = logo.naturalWidth || logo.width;
   const ih = logo.naturalHeight || logo.height;
   if (!iw || !ih) return;
-  const lw = W * (Math.min(45, Math.max(10, sizePct || 24)) / 100);
+  const lw = W * (Math.min(45, Math.max(4, sizePct || 24)) / 100);
   const lh = lw * (ih / iw);
   const m = W * 0.055;
   let x = (W - lw) / 2;
@@ -381,8 +381,11 @@ export function formatPosterTime(timeValue) {
 }
 
 /* Desenha o cartaz completo no canvas (tamanho real do formato).
- * Dois passos: mede os blocos de texto e dá à foto o espaço que sobra,
- * para nada ficar cortado em nenhum formato. */
+ * Mede todos os blocos (logo, textos e foto) e, se não couber — caso
+ * típico do formato quadrado com logo no topo — reduz proporcionalmente
+ * fontes, logo e espaçamentos até caber TUDO dentro da moldura, sem
+ * cortar data/hora nem local. Nos formatos altos, que já cabem, a
+ * escala fica em 1 e o visual não muda. */
 export function drawPoster(canvas, { form, style, format, photo, photoCutout = false, logo = null }) {
   const W = format.width;
   const H = format.height;
@@ -393,118 +396,158 @@ export function drawPoster(canvas, { form, style, format, photo, photoCutout = f
   const margin = 78 * u;
   const maxWidth = W - margin * 2;
   const tall = H / W > 1.3;
-  let topPad = (tall ? 120 : 58) * u;
-  let bottomPad = (tall ? 110 : 54) * u;
 
-  // Logomarca: topo-centro e rodapé reservam espaço para não cobrir textos.
+  // Logomarca: altura limitada em relação ao formato (no quadrado, uma
+  // logo de 45% da largura ocuparia quase metade da altura).
   const logoPos = form.logoPosicao || 'topo-centro';
+  let logoPct = Math.min(45, Math.max(10, form.logoTamanho || 24));
   let logoH = 0;
   if (logo) {
     const liw = logo.naturalWidth || logo.width;
     const lih = logo.naturalHeight || logo.height;
     if (liw && lih) {
-      logoH = W * (Math.min(45, Math.max(10, form.logoTamanho || 24)) / 100) * (lih / liw);
+      logoH = W * (logoPct / 100) * (lih / liw);
+      const maxLogoH = H * (tall ? 0.26 : 0.19);
+      if (logoH > maxLogoH) {
+        logoPct *= maxLogoH / logoH;
+        logoH = maxLogoH;
+      }
     }
   }
-  const logoTopY = (tall ? 64 : 40) * u;
-  const logoBottomY = H - (tall ? 64 : 40) * u;
-  if (logoH && logoPos === 'topo-centro') topPad = logoTopY + logoH + 34 * u;
-  if (logoH && logoPos === 'rodape-centro') bottomPad = (H - logoBottomY) + logoH + 34 * u;
 
-  drawBackground(ctx, W, H, style);
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'top';
+  /* Mede o layout com uma escala `s` aplicada a fontes, logo e espaços.
+   * Retorna tudo que o desenho precisa. */
+  const measure = (s) => {
+    const logoTopY = (tall ? 64 : 40) * u * s;
+    const logoBottomY = H - (tall ? 64 : 40) * u * s;
+    let topPad = (tall ? 120 : 58) * u * s;
+    let bottomPad = (tall ? 110 : 54) * u * s;
+    if (logoH && logoPos === 'topo-centro') topPad = logoTopY + logoH * s + 34 * u * s;
+    if (logoH && logoPos === 'rodape-centro') {
+      bottomPad = (H - logoBottomY) + logoH * s + 34 * u * s;
+    }
+    // No quadrado, logo de canto também reserva espaço para não cobrir
+    // a chamada/título (nos formatos altos ela segue sobreposta).
+    if (logoH && !tall && (logoPos === 'topo-esquerda' || logoPos === 'topo-direita')) {
+      topPad = Math.max(topPad, W * 0.055 + logoH * s + 24 * u * s);
+    }
 
-  /* ---- medição dos blocos ---- */
-  const chamadaH = form.chamada?.trim() ? 98 * u : 0;
+    const chamadaH = form.chamada?.trim() ? 98 * u * s : 0;
 
-  const theme = form.tema?.trim() || 'Tema da mensagem';
-  const title = fitFont(ctx, theme, {
-    maxWidth, maxSize: (tall ? 104 : 92) * u, minSize: 42 * u, maxLines: 3,
-  });
-  const titleH = title.lines.length * title.size * 1.12 + 22 * u;
-
-  let verse = null;
-  let verseH = 0;
-  if (form.versiculo?.trim()) {
-    verse = fitFont(ctx, `“${form.versiculo.trim()}”`, {
-      maxWidth: maxWidth * 0.92, maxSize: 40 * u, minSize: 27 * u, maxLines: 2,
-      weight: 500, style: 'italic',
+    const theme = form.tema?.trim() || 'Tema da mensagem';
+    const title = fitFont(ctx, theme, {
+      maxWidth, maxSize: (tall ? 104 : 92) * u * s, minSize: 34 * u * s, maxLines: 3,
     });
-    verseH = verse.lines.length * verse.size * 1.3 + 18 * u;
-  }
+    const titleH = title.lines.length * title.size * 1.12 + 22 * u * s;
 
-  let name = null;
-  let nameH = 0;
-  if (form.nome?.trim()) {
-    name = fitFont(ctx, form.nome.trim(), {
-      maxWidth, maxSize: 62 * u, minSize: 34 * u, maxLines: 2, weight: 800,
-    });
-    nameH = 44 * u + name.lines.length * name.size * 1.15 + 26 * u;
-  }
+    let verse = null;
+    let verseH = 0;
+    if (form.versiculo?.trim()) {
+      verse = fitFont(ctx, `“${form.versiculo.trim()}”`, {
+        maxWidth: maxWidth * 0.92, maxSize: 40 * u * s, minSize: 22 * u * s, maxLines: 2,
+        weight: 500, style: 'italic',
+      });
+      verseH = verse.lines.length * verse.size * 1.3 + 18 * u * s;
+    }
 
-  const when = [formatPosterDate(form.data), formatPosterTime(form.hora)]
-    .filter(Boolean).join('  •  ');
-  let whenFit = null;
-  let pillH = 0;
-  let pillW = 0;
-  if (when) {
-    whenFit = fitFont(ctx, when, {
-      maxWidth: maxWidth * 0.94, maxSize: 46 * u, minSize: 29 * u, maxLines: 2, weight: 800,
-    });
-    ctx.font = `800 ${whenFit.size}px ${FONT}`;
-    pillW = Math.min(maxWidth,
-      Math.max(...whenFit.lines.map((l) => ctx.measureText(l).width)) + 72 * u);
-    pillH = whenFit.lines.length * whenFit.size * 1.25 + 34 * u + 30 * u;
-  }
+    let name = null;
+    let nameH = 0;
+    if (form.nome?.trim()) {
+      name = fitFont(ctx, form.nome.trim(), {
+        maxWidth, maxSize: 62 * u * s, minSize: 26 * u * s, maxLines: 2, weight: 800,
+      });
+      nameH = 44 * u * s + name.lines.length * name.size * 1.15 + 26 * u * s;
+    }
 
-  let place = null;
-  let placeH = 0;
-  if (form.local?.trim()) {
-    place = fitFont(ctx, `📍 ${form.local.trim()}`, {
-      maxWidth, maxSize: 42 * u, minSize: 27 * u, maxLines: 2, weight: 600,
-    });
-    placeH = place.lines.length * place.size * 1.3;
-  }
+    const when = [formatPosterDate(form.data), formatPosterTime(form.hora)]
+      .filter(Boolean).join('  •  ');
+    let whenFit = null;
+    let pillH = 0;
+    let pillW = 0;
+    if (when) {
+      whenFit = fitFont(ctx, when, {
+        maxWidth: maxWidth * 0.94, maxSize: 46 * u * s, minSize: 23 * u * s, maxLines: 2, weight: 800,
+      });
+      ctx.font = `800 ${whenFit.size}px ${FONT}`;
+      pillW = Math.min(maxWidth,
+        Math.max(...whenFit.lines.map((l) => ctx.measureText(l).width)) + 72 * u * s);
+      pillH = whenFit.lines.length * whenFit.size * 1.25 + 34 * u * s + 30 * u * s;
+    }
 
-  const textH = chamadaH + titleH + verseH + nameH + pillH + placeH;
+    let place = null;
+    let placeH = 0;
+    if (form.local?.trim()) {
+      place = fitFont(ctx, `📍 ${form.local.trim()}`, {
+        maxWidth, maxSize: 42 * u * s, minSize: 22 * u * s, maxLines: 2, weight: 600,
+      });
+      placeH = place.lines.length * place.size * 1.3;
+    }
+
+    const textH = chamadaH + titleH + verseH + nameH + pillH + placeH;
+    const photoGap = photo ? 40 * u * s : 0;
+    const minPhotoH = photo ? (tall ? 300 : 230) * u : 0;
+    const total = topPad + bottomPad + textH + photoGap + minPhotoH;
+    return {
+      s, logoTopY, logoBottomY, topPad, bottomPad,
+      title, verse, name, whenFit, pillH, pillW, place,
+      textH, photoGap, minPhotoH, total,
+    };
+  };
+
+  // Reduz a escala até caber (fontes quebram de linha de forma não
+  // linear, por isso algumas iterações).
+  let layout = measure(1);
+  for (let i = 0; i < 8 && layout.total > H; i += 1) {
+    layout = measure(layout.s * (H / layout.total) * 0.995);
+  }
+  const {
+    s, logoTopY, logoBottomY, topPad, bottomPad,
+    title, verse, name, whenFit, pillH, pillW, place, textH, photoGap,
+  } = layout;
+
   const available = H - topPad - bottomPad - textH;
   let photoH = 0;
   let spacer = 0;
   if (photo) {
     const desired = H * (tall ? 0.40 : 0.42);
-    photoH = Math.max(200 * u, Math.min(desired, available - 32 * u));
-    spacer = Math.max(0, available - photoH - 40 * u) / 2;
+    // A foto usa o que sobra; se mesmo assim faltar, ela encolhe —
+    // os textos (data/local) nunca são cortados.
+    photoH = Math.max(110 * u, Math.min(desired, available - photoGap));
+    spacer = Math.max(0, available - photoH - photoGap) / 2;
   } else {
     spacer = Math.max(0, available) / 2;
   }
+
+  drawBackground(ctx, W, H, style);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
 
   /* ---- desenho ---- */
   let y = topPad + spacer * 0.4;
 
   if (form.chamada?.trim()) {
     ctx.fillStyle = style.accent;
-    ctx.font = `700 ${34 * u}px ${FONT}`;
+    ctx.font = `700 ${34 * u * s}px ${FONT}`;
     const label = form.chamada.trim().toUpperCase();
     ctx.fillText(label.split('').join('  '), W / 2, y, maxWidth);
-    y += 58 * u;
-    const lineW = 190 * u;
+    y += 58 * u * s;
+    const lineW = 190 * u * s;
     ctx.strokeStyle = style.accent;
-    ctx.lineWidth = 3 * u;
+    ctx.lineWidth = 3 * u * s;
     ctx.beginPath();
     ctx.moveTo(W / 2 - lineW, y);
-    ctx.lineTo(W / 2 - 20 * u, y);
-    ctx.moveTo(W / 2 + 20 * u, y);
+    ctx.lineTo(W / 2 - 20 * u * s, y);
+    ctx.moveTo(W / 2 + 20 * u * s, y);
     ctx.lineTo(W / 2 + lineW, y);
     ctx.stroke();
     ctx.save();
     ctx.translate(W / 2, y);
     ctx.rotate(Math.PI / 4);
     ctx.fillStyle = style.accent;
-    const s = 11 * u;
-    ctx.fillRect(-s / 2, -s / 2, s, s);
+    const d = 11 * u * s;
+    ctx.fillRect(-d / 2, -d / 2, d, d);
     ctx.restore();
-    y += 40 * u;
+    y += 40 * u * s;
   }
 
   ctx.fillStyle = style.text;
@@ -513,7 +556,7 @@ export function drawPoster(canvas, { form, style, format, photo, photoCutout = f
     ctx.fillText(line, W / 2, y);
     y += title.size * 1.12;
   }
-  y += 22 * u;
+  y += 22 * u * s;
 
   if (verse) {
     ctx.fillStyle = style.sub;
@@ -522,7 +565,7 @@ export function drawPoster(canvas, { form, style, format, photo, photoCutout = f
       ctx.fillText(line, W / 2, y);
       y += verse.size * 1.3;
     }
-    y += 18 * u;
+    y += 18 * u * s;
   }
 
   if (photo) {
@@ -534,33 +577,33 @@ export function drawPoster(canvas, { form, style, format, photo, photoCutout = f
       accent: style.accent,
       cutout: photoCutout,
     });
-    y += photoH + 40 * u + spacer * 0.6;
+    y += photoH + photoGap + spacer * 0.6;
   } else {
     y += spacer * 0.6;
   }
 
   if (name) {
     ctx.fillStyle = style.accent;
-    ctx.font = `600 ${30 * u}px ${FONT}`;
+    ctx.font = `600 ${30 * u * s}px ${FONT}`;
     ctx.fillText('MINISTRAÇÃO', W / 2, y, maxWidth);
-    y += 44 * u;
+    y += 44 * u * s;
     ctx.fillStyle = style.text;
     ctx.font = `800 ${name.size}px ${FONT}`;
     for (const line of name.lines) {
       ctx.fillText(line, W / 2, y);
       y += name.size * 1.15;
     }
-    y += 26 * u;
+    y += 26 * u * s;
   }
 
   if (whenFit) {
-    const h = pillH - 30 * u;
+    const h = pillH - 30 * u * s;
     roundRect(ctx, (W - pillW) / 2, y, pillW, h, h / 2);
     ctx.fillStyle = style.accent;
     ctx.fill();
     ctx.fillStyle = style.id === 'branco-clean' ? '#ffffff' : '#141414';
     ctx.font = `800 ${whenFit.size}px ${FONT}`;
-    let ty = y + 17 * u;
+    let ty = y + 17 * u * s;
     for (const line of whenFit.lines) {
       ctx.fillText(line, W / 2, ty);
       ty += whenFit.size * 1.25;
@@ -579,7 +622,7 @@ export function drawPoster(canvas, { form, style, format, photo, photoCutout = f
 
   if (logo && logoH) {
     drawLogo(ctx, logo, W, H, u, {
-      position: logoPos, sizePct: form.logoTamanho || 24,
+      position: logoPos, sizePct: logoPct * s,
       topY: logoTopY, bottomY: logoBottomY,
     });
   }

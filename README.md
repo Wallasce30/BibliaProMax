@@ -57,7 +57,9 @@ servidor. Só sai do aparelho o texto que você enviar para a IA ao gerar algo.
   integrada ao fundo do cartaz, sem moldura; dá para voltar à foto original),
   tema, versículo, nome, dia, hora e local, com 6 estilos de fundo (preto
   dourado, azul profundo, vinho, verde esmeralda, amanhecer e branco clean) e
-  3 formatos (post quadrado 1080×1080, story 1080×1920 e cartaz A4).
+  3 formatos (post quadrado 1080×1080, story 1080×1920 e cartaz A4); o
+  layout se ajusta automaticamente para caber tudo (logo, foto, data e
+  local) sem cortar nada, inclusive no quadrado.
   Enquadramento ajustável por formato: zoom de 0,5x a 3x (abaixo de 1 a foto
   aparece inteira), posição horizontal/vertical, arrastar a foto direto na
   prévia e pinçar com dois dedos para zoom. **Logomarca da igreja** opcional
