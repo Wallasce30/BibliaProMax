@@ -1,7 +1,7 @@
 /* Service worker simples do Assistente Ministerial.
    Estratégia: rede primeiro, com cache como reserva para uso offline.
    Só é registrado em produção (ver src/main.jsx). */
-const CACHE = 'assistente-ministerial-v12';
+const CACHE = 'assistente-ministerial-v13';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg'];
 
 self.addEventListener('install', (event) => {
