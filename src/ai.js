@@ -306,3 +306,28 @@ export function normalizeAIExegesis(raw) {
     prayer: asText(data.oracao),
   };
 }
+
+/* ---------- devocional do versículo do dia ---------- */
+
+export function devotionalPrompt({ ref, text }) {
+  return `Você é um pastor e escritor devocional brasileiro. Escreva um devocional curto e edificante a partir deste versículo:
+
+"${text}" (${ref})
+
+Responda SOMENTE com um JSON válido, sem cercas de código, neste formato:
+{"titulo": "título curto e inspirador", "reflexao": "reflexão de 2 parágrafos curtos, linguagem simples e pastoral, fiel ao sentido do texto, sem inventar fatos nem outros versículos", "aplicacao": "uma aplicação prática para o dia de hoje, em 1 ou 2 frases", "oracao": "oração curta de 3 ou 4 frases, em primeira pessoa"}
+
+Escreva em português brasileiro. Não prometa prosperidade nem milagres garantidos.`;
+}
+
+export function normalizeDevotional(raw) {
+  const data = parseLooseJSON(raw);
+  if (!data) return null;
+  const dev = {
+    titulo: asText(data.titulo),
+    reflexao: asText(data.reflexao),
+    aplicacao: asText(data.aplicacao),
+    oracao: asText(data.oracao),
+  };
+  return dev.reflexao ? dev : null;
+}

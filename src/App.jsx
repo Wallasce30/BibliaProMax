@@ -3,10 +3,12 @@ useEffect, useMemo, useRef, useState } from 'react';
 import { BOOKS, buildReadingPlan, verseOfDay } from './data.js';
 import {
   DEFAULT_AI_SETTINGS,
+  devotionalPrompt,
   exegesisPrompt,
   generateWithAI,
   normalizeAIExegesis,
   normalizeAISermon,
+  normalizeDevotional,
   sermonPrompt,
 } from './ai.js';
 import { generateSermonPDF } from './pdf.js';
@@ -130,6 +132,7 @@ export default function App() {
             go={go}
             openStudy={(id) => { setFocusStudyId(id); go('exegese'); }}
             openSermon={(id) => { setFocusSermonId(id); go('esbocos'); }}
+            aiSettings={aiSettings}
           />
         )}
         {tab === 'biblia' && (
@@ -211,16 +214,24 @@ export default function App() {
 
 /* ---------- início / dashboard ---------- */
 
-function Dashboard({ studies, sermons, plan, planDone, totalRead, go, openStudy, openSermon }) {
+function Dashboard({ studies, sermons, plan, planDone, totalRead, go, openStudy, openSermon, aiSettings }) {
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
   const verse = verseOfDay();
   const planPct = plan.length ? Math.round((planDone.length / plan.length) * 100) : 0;
   const nextDay = plan.find((d) => !planDone.includes(d.day));
+  const [showDevotional, setShowDevotional] = useState(false);
 
   return (
     <>
-      <section className="hero card">
+      <section
+        className="hero card hero-click"
+        role="button"
+        tabIndex={0}
+        aria-label="Abrir devocional do versículo do dia"
+        onClick={() => setShowDevotional(true)}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setShowDevotional(true); } }}
+      >
         <div className="hero-top">
           <p className="eyebrow">{greeting}</p>
           <span className="hero-mark" aria-hidden="true"><Icon name="cross" size={18} /></span>
@@ -228,7 +239,12 @@ function Dashboard({ studies, sermons, plan, planDone, totalRead, go, openStudy,
         <h1>Versículo do dia</h1>
         <blockquote>“{verse.text}”</blockquote>
         <div className="hero-ref"><span className="hero-line" aria-hidden="true" /><cite>{verse.ref}</cite></div>
+        <p className="hero-hint"><Icon name="sparkles" size={14} /> Toque para abrir o devocional e compartilhar</p>
       </section>
+
+      {showDevotional && (
+        <Devotional verse={verse} aiSettings={aiSettings} onClose={() => setShowDevotional(false)} />
+      )}
 
       <section className="stats" aria-label="Resumo">
         <button type="button" className="stat card" onClick={() => go('exegese')}>
@@ -347,6 +363,140 @@ function Dashboard({ studies, sermons, plan, planDone, totalRead, go, openStudy,
         e ARA) são carregados pela internet e os capítulos lidos ficam salvos para reler offline.
       </p>
     </>
+  );
+}
+
+
+/* ---------- devocional do versículo do dia ---------- */
+
+function Devotional({ verse, aiSettings, onClose }) {
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const cacheKey = `bep:devotional:${todayKey}:${verse.ref}`;
+  const [dev, setDev] = useState(() => {
+    try {
+      const raw = window.localStorage.getItem(cacheKey);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  async function generate() {
+    setLoading(true);
+    setError('');
+    try {
+      const raw = await generateWithAI(aiSettings, devotionalPrompt(verse));
+      const parsed = normalizeDevotional(raw);
+      if (!parsed) throw new Error('A IA respondeu num formato inesperado. Tente de novo.');
+      setDev(parsed);
+      try { window.localStorage.setItem(cacheKey, JSON.stringify(parsed)); } catch { /* sem espaço: segue sem salvar */ }
+    } catch (err) {
+      setError(err?.message || 'Não foi possível gerar o devocional agora. Verifique a internet e tente de novo.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!dev) generate();
+    // gera uma vez ao abrir (depois fica salvo no aparelho para o dia)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const shareText = [
+    `*Devocional do dia*${dev?.titulo ? ` — ${dev.titulo}` : ''}`,
+    '',
+    `“${verse.text}”`,
+    `— ${verse.ref}`,
+    ...(dev?.reflexao ? ['', dev.reflexao] : []),
+    ...(dev?.aplicacao ? ['', `*Para hoje:* ${dev.aplicacao}`] : []),
+    ...(dev?.oracao ? ['', `*Oração:* ${dev.oracao}`] : []),
+    '',
+    '— Assistente Ministerial',
+  ].join('\n');
+
+  async function share() {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Devocional do dia', text: shareText });
+        return;
+      } catch {
+        /* usuário cancelou ou o aparelho recusou: cai para copiar */
+      }
+    }
+    copy();
+  }
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(shareText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setError('Não consegui copiar automaticamente neste aparelho.');
+    }
+  }
+
+  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+  const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent('https://wallasce30.github.io/BibliaProMax/')}&quote=${encodeURIComponent(shareText)}`;
+
+  return (
+    <div className="devotional-overlay" role="dialog" aria-modal="true" aria-label="Devocional do dia" onClick={onClose}>
+      <div className="devotional-sheet card" onClick={(e) => e.stopPropagation()}>
+        <div className="devotional-head">
+          <p className="eyebrow">Devocional do dia</p>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Fechar devocional">
+            <Icon name="x" size={18} />
+          </button>
+        </div>
+
+        {dev?.titulo && <h2 className="devotional-title">{dev.titulo}</h2>}
+        <blockquote className="devotional-verse">“{verse.text}”</blockquote>
+        <div className="hero-ref"><span className="hero-line" aria-hidden="true" /><cite>{verse.ref}</cite></div>
+
+        {loading && <p className="muted devotional-status">Preparando a reflexão de hoje…</p>}
+        {error && !loading && (
+          <div className="devotional-status">
+            <p className="error">{error}</p>
+            <button type="button" className="btn" onClick={generate}>
+              <Icon name="refresh" size={16} /> Tentar de novo
+            </button>
+          </div>
+        )}
+        {dev && !loading && (
+          <>
+            {dev.reflexao.split(/\n+/).filter(Boolean).map((para, i) => (
+              <p key={i} className="devotional-text">{para}</p>
+            ))}
+            {dev.aplicacao && (
+              <p className="devotional-text"><strong>Para hoje:</strong> {dev.aplicacao}</p>
+            )}
+            {dev.oracao && (
+              <p className="devotional-text"><strong>Oração:</strong> {dev.oracao}</p>
+            )}
+          </>
+        )}
+
+        <div className="devotional-actions">
+          <button type="button" className="btn primary" onClick={share}>
+            <Icon name="share" size={16} /> Compartilhar
+          </button>
+          <a className="btn" href={whatsappUrl} target="_blank" rel="noreferrer">
+            <Icon name="message" size={16} /> WhatsApp
+          </a>
+          <a className="btn" href={facebookUrl} target="_blank" rel="noreferrer">
+            <Icon name="share" size={16} /> Facebook
+          </a>
+          <button type="button" className="btn" onClick={copy}>
+            <Icon name={copied ? 'check' : 'copy'} size={16} /> {copied ? 'Copiado!' : 'Copiar texto'}
+          </button>
+        </div>
+        <p className="muted small">No botão Compartilhar você escolhe o aplicativo — WhatsApp, Instagram, Facebook e outros. Para o Instagram, também pode copiar o texto e colar na legenda ou no story.</p>
+      </div>
+    </div>
   );
 }
 
