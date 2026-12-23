@@ -1,6 +1,6 @@
 import {
 useEffect, useMemo, useRef, useState } from 'react';
-import { BOOKS, buildReadingPlan, verseOfDay } from './data.js';
+import { BOOKS, DEVOTIONALS, buildReadingPlan, verseOfDay } from './data.js';
 import {
   DEFAULT_AI_SETTINGS,
   devotionalPrompt,
@@ -375,10 +375,11 @@ function Devotional({ verse, aiSettings, onClose }) {
   const [dev, setDev] = useState(() => {
     try {
       const raw = window.localStorage.getItem(cacheKey);
-      return raw ? JSON.parse(raw) : null;
+      if (raw) return JSON.parse(raw);
     } catch {
-      return null;
+      /* segue para o devocional embutido */
     }
+    return DEVOTIONALS[verse.ref] || null;
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -399,12 +400,6 @@ function Devotional({ verse, aiSettings, onClose }) {
       setLoading(false);
     }
   }
-
-  useEffect(() => {
-    if (!dev) generate();
-    // gera uma vez ao abrir (depois fica salvo no aparelho para o dia)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const shareText = [
     `*Devocional do dia*${dev?.titulo ? ` — ${dev.titulo}` : ''}`,
@@ -457,16 +452,10 @@ function Devotional({ verse, aiSettings, onClose }) {
         <blockquote className="devotional-verse">“{verse.text}”</blockquote>
         <div className="hero-ref"><span className="hero-line" aria-hidden="true" /><cite>{verse.ref}</cite></div>
 
-        {loading && <p className="muted devotional-status">Preparando a reflexão de hoje…</p>}
         {error && !loading && (
-          <div className="devotional-status">
-            <p className="error">{error}</p>
-            <button type="button" className="btn" onClick={generate}>
-              <Icon name="refresh" size={16} /> Tentar de novo
-            </button>
-          </div>
+          <p className="error devotional-status">{error}</p>
         )}
-        {dev && !loading && (
+        {dev && (
           <>
             {dev.reflexao.split(/\n+/).filter(Boolean).map((para, i) => (
               <p key={i} className="devotional-text">{para}</p>
@@ -494,6 +483,9 @@ function Devotional({ verse, aiSettings, onClose }) {
             <Icon name={copied ? 'check' : 'copy'} size={16} /> {copied ? 'Copiado!' : 'Copiar texto'}
           </button>
         </div>
+        <button type="button" className="btn devotional-regen" onClick={generate} disabled={loading}>
+          <Icon name="sparkles" size={16} /> {loading ? 'Gerando nova reflexão…' : 'Gerar outra reflexão com IA'}
+        </button>
         <p className="muted small">No botão Compartilhar você escolhe o aplicativo — WhatsApp, Instagram, Facebook e outros. Para o Instagram, também pode copiar o texto e colar na legenda ou no story.</p>
       </div>
     </div>
