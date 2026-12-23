@@ -1252,6 +1252,8 @@ function PosterStudio() {
   const canvasRef = useRef(null);
   const photoUrlRef = useRef(null);
   const dragRef = useRef(null);
+  const pointersRef = useRef(new Map());
+  const pinchRef = useRef(null);
 
   const style = POSTER_STYLES.find((st) => st.id === form.estilo) || POSTER_STYLES[0];
   const format = POSTER_FORMATS.find((f) => f.id === form.formato) || POSTER_FORMATS[0];
@@ -1385,37 +1387,68 @@ function PosterStudio() {
     }
   };
 
-  /* Arrastar a foto direto na prévia (toque ou mouse) para enquadrar. */
+  /* Enquadrar direto na prévia: arrastar com 1 dedo move a foto;
+     pinçar com 2 dedos aumenta/diminui (zoom). */
+  const applyAjuste = (patch) => {
+    setForm((prev) => ({
+      ...prev,
+      ajustes: {
+        ...(prev.ajustes || DEFAULT_POSTER.ajustes),
+        [prev.formato]: { ...ajuste, ...(prev.ajustes?.[prev.formato] || {}), ...patch },
+      },
+    }));
+  };
   const onPointerDown = (e) => {
     if (!activePhoto) return;
-    dragRef.current = {
-      id: e.pointerId, x: e.clientX, y: e.clientY,
-      posX: ajuste.posX, posY: ajuste.posY,
-      w: e.currentTarget.clientWidth, h: e.currentTarget.clientHeight,
-    };
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     e.currentTarget.setPointerCapture?.(e.pointerId);
+    if (pointersRef.current.size === 2) {
+      const [a, b] = [...pointersRef.current.values()];
+      pinchRef.current = {
+        dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+        zoom: ajuste.zoom,
+      };
+      dragRef.current = null;
+    } else if (pointersRef.current.size === 1) {
+      dragRef.current = {
+        id: e.pointerId, x: e.clientX, y: e.clientY,
+        posX: ajuste.posX, posY: ajuste.posY,
+        w: e.currentTarget.clientWidth, h: e.currentTarget.clientHeight,
+      };
+    }
   };
   const onPointerMove = (e) => {
+    if (!pointersRef.current.has(e.pointerId)) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointersRef.current.size === 2 && pinchRef.current) {
+      const [a, b] = [...pointersRef.current.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+      const zoom = Math.min(3, Math.max(0.5, pinchRef.current.zoom * (dist / pinchRef.current.dist)));
+      applyAjuste({ zoom: Math.round(zoom * 100) / 100 });
+      return;
+    }
     const drag = dragRef.current;
     if (!drag || drag.id !== e.pointerId) return;
     const clamp = (v) => Math.min(100, Math.max(0, v));
-    // Arrastar para a direita move a foto para a direita. No modo cover
-    // (zoom >= 1, foto maior que a caixa) isso é posX menor; com foto
-    // recortada ou zoom < 1 (foto menor que a caixa), posX maior.
     const sinal = (useCutout && cutout) || ajuste.zoom < 1 ? 1 : -1;
-    setForm({
-      ...form,
-      ajustes: {
-        ...(form.ajustes || DEFAULT_POSTER.ajustes),
-        [form.formato]: {
-          ...ajuste,
-          posX: clamp(drag.posX + sinal * ((e.clientX - drag.x) / drag.w) * 120),
-          posY: clamp(drag.posY + sinal * ((e.clientY - drag.y) / drag.h) * 120),
-        },
-      },
+    applyAjuste({
+      posX: clamp(drag.posX + sinal * ((e.clientX - drag.x) / drag.w) * 120),
+      posY: clamp(drag.posY + sinal * ((e.clientY - drag.y) / drag.h) * 120),
     });
   };
-  const onPointerUp = () => { dragRef.current = null; };
+  const onPointerUp = (e) => {
+    pointersRef.current.delete(e.pointerId);
+    if (pointersRef.current.size < 2) pinchRef.current = null;
+    if (pointersRef.current.size === 0) dragRef.current = null;
+    else if (pointersRef.current.size === 1) {
+      // Ao soltar um dedo da pinça, recomeça o arrastar do ponto atual.
+      const [[id, pt]] = [...pointersRef.current.entries()];
+      dragRef.current = {
+        id, x: pt.x, y: pt.y, posX: ajuste.posX, posY: ajuste.posY,
+        w: e.currentTarget.clientWidth, h: e.currentTarget.clientHeight,
+      };
+    }
+  };
 
   return (
     <>
