@@ -1248,11 +1248,6 @@ function PosterStudio() {
   const set = (key, value) => setForm({ ...form, [key]: value });
 
   useEffect(() => {
-    if (prefill?.baseText) setForm((prev) => ({ ...prev, baseText: prefill.baseText }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [prefill?.nonce]);
-
-  useEffect(() => {
     if (canvasRef.current) drawPoster(canvasRef.current, { form, style, format, photo });
   }, [form, style, format, photo]);
 
