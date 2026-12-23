@@ -53,11 +53,18 @@ servidor. Só sai do aparelho o texto que você enviar para a IA ao gerar algo.
   editado e exportado em **PDF** (botão "Gerar PDF", também nos esboços salvos). Na exegese, um botão analisa a referência e sugere
   contexto, palavras no original, estrutura, aplicação e oração.
 - **Cartaz de divulgação** — gerador de imagem do culto/pregação: foto de
-  quem vai ministrar (com zoom e enquadramento), tema, versículo, nome, dia,
-  hora e local, com 6 estilos de fundo (preto dourado, azul profundo, vinho,
-  verde esmeralda, amanhecer e branco clean) e 3 formatos (post quadrado
-  1080×1080, story 1080×1920 e cartaz A4). Prévia ao vivo, download em PNG e
-  compartilhamento. A foto é processada só no dispositivo e não fica salva.
+  quem vai ministrar com **recorte automático do fundo** (a pessoa fica
+  integrada ao fundo do cartaz, sem moldura; dá para voltar à foto original),
+  tema, versículo, nome, dia, hora e local, com 6 estilos de fundo (preto
+  dourado, azul profundo, vinho, verde esmeralda, amanhecer e branco clean) e
+  3 formatos (post quadrado 1080×1080, story 1080×1920 e cartaz A4).
+  Enquadramento ajustável por formato: zoom de 0,5x a 3x (abaixo de 1 a foto
+  aparece inteira), posição horizontal/vertical e arrastar a foto direto na
+  prévia. Prévia ao vivo, download em PNG e compartilhamento. A foto é
+  processada só no dispositivo e não fica salva: o recorte usa o MediaPipe
+  Image Segmenter (Google, Apache-2.0), baixado sob demanda via CDN na
+  primeira utilização (poucos MB, depois fica em cache); a foto em si nunca
+  é enviada para nenhum servidor.
 - **Tema claro/escuro** e funcionamento offline após a primeira visita
   (service worker), com instalação na tela inicial do celular. As funções de
   IA precisam de internet.

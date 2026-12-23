@@ -501,6 +501,18 @@ p { margin: 0 0 12px; }
   padding: 0;
   accent-color: var(--accent);
 }
+.form .check-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.form .check-row input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  accent-color: var(--accent-strong);
+}
 .form input[type='file'] {
   padding: 10px 12px;
 }

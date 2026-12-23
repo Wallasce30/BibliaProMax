@@ -1230,30 +1230,85 @@ const DEFAULT_POSTER = {
   local: '',
   estilo: 'preto-dourado',
   formato: 'quadrado',
-  zoom: 1,
-  posY: 30,
+  recortarFundo: true,
+  // Enquadramento da foto guardado POR FORMATO (zoom/posX/posY),
+  // para o ajuste do post quadrado não quebrar o A4 e vice-versa.
+  ajustes: {
+    quadrado: { zoom: 1, posX: 50, posY: 50 },
+    story: { zoom: 1, posX: 50, posY: 50 },
+    a4: { zoom: 1, posX: 50, posY: 50 },
+  },
 };
 
 function PosterStudio() {
   // Textos/estilo ficam salvos para reaproveitar; a foto NÃO é salva.
   const [form, setForm] = useLocalStorage('bep:poster', DEFAULT_POSTER);
-  const [photo, setPhoto] = useState(null); // HTMLImageElement em memória
+  const [photo, setPhoto] = useState(null); // foto original (HTMLImageElement)
+  const [cutout, setCutout] = useState(null); // foto sem fundo (canvas) ou null
+  const [useCutout, setUseCutout] = useState(true);
+  const [cutting, setCutting] = useState(''); // mensagem de progresso do recorte
   const [photoName, setPhotoName] = useState('');
   const [error, setError] = useState('');
   const canvasRef = useRef(null);
   const photoUrlRef = useRef(null);
+  const dragRef = useRef(null);
 
-  const style = POSTER_STYLES.find((s) => s.id === form.estilo) || POSTER_STYLES[0];
+  const style = POSTER_STYLES.find((st) => st.id === form.estilo) || POSTER_STYLES[0];
   const format = POSTER_FORMATS.find((f) => f.id === form.formato) || POSTER_FORMATS[0];
   const set = (key, value) => setForm({ ...form, [key]: value });
 
+  // Ajuste do formato atual (com migração do zoom/posY antigos).
+  const ajuste = {
+    zoom: 1, posX: 50, posY: 50,
+    ...(form.ajustes?.[form.formato] || {}),
+  };
+  if (!form.ajustes && (form.zoom || form.posY !== undefined)) {
+    ajuste.zoom = form.zoom || 1;
+    ajuste.posY = form.posY ?? 50;
+  }
+  const setAjuste = (key, value) => {
+    setForm({
+      ...form,
+      ajustes: {
+        ...(form.ajustes || DEFAULT_POSTER.ajustes),
+        [form.formato]: { ...ajuste, [key]: value },
+      },
+    });
+  };
+
+  const activePhoto = useCutout && cutout ? cutout : photo;
+  const drawForm = { ...form, zoom: ajuste.zoom, posX: ajuste.posX, posY: ajuste.posY };
+
   useEffect(() => {
-    if (canvasRef.current) drawPoster(canvasRef.current, { form, style, format, photo });
-  }, [form, style, format, photo]);
+    if (canvasRef.current) {
+      drawPoster(canvasRef.current, {
+        form: drawForm, style, format,
+        photo: activePhoto, photoCutout: Boolean(useCutout && cutout),
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form, style, format, activePhoto, useCutout, cutout]);
 
   useEffect(() => () => {
     if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
   }, []);
+
+  const runCutout = async (img) => {
+    setCutting('Preparando o recorte do fundo…');
+    try {
+      const { removePhotoBackground } = await import('./backgroundRemoval.js');
+      const result = await removePhotoBackground(img, setCutting);
+      setCutout(result);
+      setUseCutout(true);
+    } catch {
+      setCutout(null);
+      setUseCutout(false);
+      setError('Não consegui recortar o fundo dessa foto — mantive a foto original. '
+        + 'Você ainda pode ajustar zoom e posição abaixo.');
+    } finally {
+      setCutting('');
+    }
+  };
 
   const onPhoto = (event) => {
     const file = event.target.files?.[0];
@@ -1264,11 +1319,16 @@ function PosterStudio() {
       return;
     }
     setError('');
+    setCutout(null);
     if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
     const url = URL.createObjectURL(file);
     photoUrlRef.current = url;
     const img = new Image();
-    img.onload = () => { setPhoto(img); setPhotoName(file.name); };
+    img.onload = () => {
+      setPhoto(img);
+      setPhotoName(file.name);
+      if (form.recortarFundo !== false) runCutout(img);
+    };
     img.onerror = () => setError('Não consegui abrir essa imagem. Tente outra foto.');
     img.src = url;
   };
@@ -1277,7 +1337,9 @@ function PosterStudio() {
     if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
     photoUrlRef.current = null;
     setPhoto(null);
+    setCutout(null);
     setPhotoName('');
+    setCutting('');
   };
 
   const fileName = () => {
@@ -1289,8 +1351,10 @@ function PosterStudio() {
   };
 
   const toBlob = () => new Promise((resolve) => {
-    // Redesenha em tamanho real antes de exportar (prévia já está nesse tamanho)
-    drawPoster(canvasRef.current, { form, style, format, photo });
+    drawPoster(canvasRef.current, {
+      form: drawForm, style, format,
+      photo: activePhoto, photoCutout: Boolean(useCutout && cutout),
+    });
     canvasRef.current.toBlob(resolve, 'image/png');
   });
 
@@ -1321,6 +1385,38 @@ function PosterStudio() {
     }
   };
 
+  /* Arrastar a foto direto na prévia (toque ou mouse) para enquadrar. */
+  const onPointerDown = (e) => {
+    if (!activePhoto) return;
+    dragRef.current = {
+      id: e.pointerId, x: e.clientX, y: e.clientY,
+      posX: ajuste.posX, posY: ajuste.posY,
+      w: e.currentTarget.clientWidth, h: e.currentTarget.clientHeight,
+    };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+  const onPointerMove = (e) => {
+    const drag = dragRef.current;
+    if (!drag || drag.id !== e.pointerId) return;
+    const clamp = (v) => Math.min(100, Math.max(0, v));
+    // Arrastar para a direita move a foto para a direita. No modo cover
+    // (zoom >= 1, foto maior que a caixa) isso é posX menor; com foto
+    // recortada ou zoom < 1 (foto menor que a caixa), posX maior.
+    const sinal = (useCutout && cutout) || ajuste.zoom < 1 ? 1 : -1;
+    setForm({
+      ...form,
+      ajustes: {
+        ...(form.ajustes || DEFAULT_POSTER.ajustes),
+        [form.formato]: {
+          ...ajuste,
+          posX: clamp(drag.posX + sinal * ((e.clientX - drag.x) / drag.w) * 120),
+          posY: clamp(drag.posY + sinal * ((e.clientY - drag.y) / drag.h) * 120),
+        },
+      },
+    });
+  };
+  const onPointerUp = () => { dragRef.current = null; };
+
   return (
     <>
       <section className="card form">
@@ -1329,33 +1425,77 @@ function PosterStudio() {
           Monte o cartaz do culto ou da pregação: anexe a foto de quem vai ministrar,
           preencha tema, dia, hora e local, escolha um fundo e baixe a imagem pronta
           para postar ou imprimir. A foto é usada só aqui no seu aparelho — ela não
-          é enviada para nenhum servidor nem fica salva no app.
+          é enviada para nenhum servidor nem fica salva no app. O recorte do fundo
+          também é feito no aparelho (na primeira vez, o app baixa só a ferramenta
+          de recorte; a sua foto não sai daqui).
         </p>
 
         <label>
           Foto de quem vai ministrar
           <input type="file" accept="image/jpeg,image/png,image/*" onChange={onPhoto} />
         </label>
+        <label className="check-row">
+          <input
+            type="checkbox"
+            checked={form.recortarFundo !== false}
+            onChange={(e) => {
+              set('recortarFundo', e.target.checked);
+              if (e.target.checked && photo && !cutout && !cutting) runCutout(photo);
+              if (!e.target.checked) setUseCutout(false);
+            }}
+          />
+          Recortar o fundo da foto automaticamente
+        </label>
+        {cutting && <p className="note" role="status">⏳ {cutting}</p>}
         {photo && (
           <>
             <p className="note">
               Foto anexada: {photoName}{' '}
               <button type="button" className="btn ghost" onClick={removePhoto}>Remover foto</button>
             </p>
+            {cutout && (
+              <div className="row">
+                <button
+                  type="button"
+                  className={`btn${useCutout ? ' primary' : ''}`}
+                  onClick={() => setUseCutout(true)}
+                >
+                  Fundo recortado
+                </button>
+                <button
+                  type="button"
+                  className={`btn${!useCutout ? ' primary' : ''}`}
+                  onClick={() => setUseCutout(false)}
+                >
+                  Foto original
+                </button>
+              </div>
+            )}
             <label>
-              Zoom da foto
+              Zoom da foto ({ajuste.zoom.toFixed(2).replace('.', ',')}x) — menor que 1 mostra a foto inteira
               <input
-                type="range" min="1" max="2.5" step="0.05" value={form.zoom}
-                onChange={(e) => set('zoom', Number(e.target.value))}
+                type="range" min="0.5" max="3" step="0.05" value={ajuste.zoom}
+                onChange={(e) => setAjuste('zoom', Number(e.target.value))}
+              />
+            </label>
+            <label>
+              Posição horizontal da foto
+              <input
+                type="range" min="0" max="100" step="1" value={ajuste.posX}
+                onChange={(e) => setAjuste('posX', Number(e.target.value))}
               />
             </label>
             <label>
               Posição vertical da foto (enquadrar o rosto)
               <input
-                type="range" min="0" max="100" step="1" value={form.posY}
-                onChange={(e) => set('posY', Number(e.target.value))}
+                type="range" min="0" max="100" step="1" value={ajuste.posY}
+                onChange={(e) => setAjuste('posY', Number(e.target.value))}
               />
             </label>
+            <p className="note">
+              Dica: você também pode <strong>arrastar a foto na prévia</strong> com o dedo
+              para enquadrar. O ajuste fica guardado para cada formato (quadrado, story e A4).
+            </p>
           </>
         )}
 
@@ -1400,8 +1540,8 @@ function PosterStudio() {
           <label>
             Estilo de fundo
             <select value={form.estilo} onChange={(e) => set('estilo', e.target.value)}>
-              {POSTER_STYLES.map((s) => (
-                <option key={s.id} value={s.id}>{s.label}</option>
+              {POSTER_STYLES.map((st) => (
+                <option key={st.id} value={st.id}>{st.label}</option>
               ))}
             </select>
           </label>
@@ -1419,7 +1559,16 @@ function PosterStudio() {
 
       <section className="card">
         <h2>Prévia</h2>
-        <canvas ref={canvasRef} className="poster-preview" aria-label="Prévia do cartaz" />
+        <canvas
+          ref={canvasRef}
+          className="poster-preview"
+          aria-label="Prévia do cartaz"
+          style={activePhoto ? { touchAction: 'none', cursor: 'grab' } : undefined}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+        />
         <div className="row">
           <button type="button" className="btn primary" onClick={download}>
             📥 Baixar imagem (PNG)

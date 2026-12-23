@@ -137,7 +137,38 @@ function drawBackground(ctx, W, H, style) {
   ctx.stroke();
 }
 
-function drawPhoto(ctx, img, x, y, w, h, zoom, posY, accent) {
+/* Desenha a foto na caixa (x, y, w, h) sem distorcer.
+ * - zoom: 0,5–3. Com zoom >= 1 a foto cobre a caixa (cover); com zoom < 1
+ *   ela encolhe e aparece inteira (contain) sobre um fundo desfocado da
+ *   própria foto, para nunca ficar "só a cabeça cortada".
+ * - posX/posY: 0–100, deslocam o enquadramento (50 = centro).
+ * - cutout: foto com fundo recortado (transparente) — desenha a pessoa
+ *   integrada ao fundo do cartaz, sem moldura, com sombra suave e base
+ *   alinhada embaixo da caixa. */
+function drawPhoto(ctx, img, x, y, w, h, { zoom = 1, posX = 50, posY = 50, accent, cutout = false } = {}) {
+  const iw = img.naturalWidth || img.width;
+  const ih = img.naturalHeight || img.height;
+  if (!iw || !ih) return;
+  const z = Math.min(3, Math.max(0.5, zoom || 1));
+  const px = Math.min(100, Math.max(0, posX ?? 50)) / 100;
+  const py = Math.min(100, Math.max(0, posY ?? 50)) / 100;
+
+  if (cutout) {
+    // Pessoa recortada: contain na caixa, ancorada na base, com sombra.
+    const scale = Math.min(w / iw, h / ih) * z;
+    const dw = iw * scale;
+    const dh = ih * scale;
+    const dx = x + (w - dw) * px;
+    const dy = y + (h - dh) * Math.max(py, 0.85);
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.55)';
+    ctx.shadowBlur = w * 0.045;
+    ctx.shadowOffsetY = w * 0.02;
+    ctx.drawImage(img, dx, dy, dw, dh);
+    ctx.restore();
+    return;
+  }
+
   const r = Math.min(w, h) * 0.09;
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,0.45)';
@@ -151,12 +182,25 @@ function drawPhoto(ctx, img, x, y, w, h, zoom, posY, accent) {
   ctx.save();
   roundRect(ctx, x, y, w, h, r);
   ctx.clip();
-  const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight) * zoom;
-  const dw = img.naturalWidth * scale;
-  const dh = img.naturalHeight * scale;
-  const dx = x + (w - dw) / 2;
-  const dy = y + (h - dh) * (posY / 100);
+
+  if (z < 1) {
+    // Fundo desfocado da própria foto preenchendo a caixa.
+    const coverScale = Math.max(w / iw, h / ih) * 1.15;
+    const bw = iw * coverScale;
+    const bh = ih * coverScale;
+    try { ctx.filter = `blur(${Math.round(w * 0.03)}px) brightness(0.75)`; } catch { /* sem filtro */ }
+    ctx.drawImage(img, x + (w - bw) / 2, y + (h - bh) / 2, bw, bh);
+    ctx.filter = 'none';
+  }
+
+  const baseScale = z >= 1 ? Math.max(w / iw, h / ih) : Math.min(w / iw, h / ih);
+  const scale = baseScale * z;
+  const dw = iw * scale;
+  const dh = ih * scale;
+  const dx = x + (w - dw) * px;
+  const dy = y + (h - dh) * py;
   ctx.drawImage(img, dx, dy, dw, dh);
+
   // Degradê leve na base da foto para integrar ao fundo
   const fade = ctx.createLinearGradient(0, y + h * 0.72, 0, y + h);
   fade.addColorStop(0, 'rgba(0,0,0,0)');
@@ -192,7 +236,7 @@ export function formatPosterTime(timeValue) {
 /* Desenha o cartaz completo no canvas (tamanho real do formato).
  * Dois passos: mede os blocos de texto e dá à foto o espaço que sobra,
  * para nada ficar cortado em nenhum formato. */
-export function drawPoster(canvas, { form, style, format, photo }) {
+export function drawPoster(canvas, { form, style, format, photo, photoCutout = false }) {
   const W = format.width;
   const H = format.height;
   canvas.width = W;
@@ -266,8 +310,8 @@ export function drawPoster(canvas, { form, style, format, photo }) {
   let photoH = 0;
   let spacer = 0;
   if (photo) {
-    const desired = H * (tall ? 0.34 : 0.34);
-    photoH = Math.max(170 * u, Math.min(desired, available - 40 * u));
+    const desired = H * (tall ? 0.40 : 0.42);
+    photoH = Math.max(200 * u, Math.min(desired, available - 32 * u));
     spacer = Math.max(0, available - photoH - 40 * u) / 2;
   } else {
     spacer = Math.max(0, available) / 2;
@@ -320,9 +364,14 @@ export function drawPoster(canvas, { form, style, format, photo }) {
   }
 
   if (photo) {
-    const photoW = W * (tall ? 0.72 : 0.60);
-    drawPhoto(ctx, photo, (W - photoW) / 2, y, photoW, photoH,
-      form.zoom || 1, form.posY ?? 30, style.accent);
+    const photoW = W * (photoCutout ? 0.92 : tall ? 0.80 : 0.84);
+    drawPhoto(ctx, photo, (W - photoW) / 2, y, photoW, photoH, {
+      zoom: form.zoom || 1,
+      posX: form.posX ?? 50,
+      posY: form.posY ?? 50,
+      accent: style.accent,
+      cutout: photoCutout,
+    });
     y += photoH + 40 * u + spacer * 0.6;
   } else {
     y += spacer * 0.6;
