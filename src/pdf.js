@@ -201,7 +201,7 @@ export async function generateDevotionalPDF({ verse, dev, dateLabel }) {
   };
 
   paintPage();
-  let y = 30;
+  let y = 27;
 
   const ensureSpace = (needed) => {
     if (y + needed > H - 26) {
@@ -244,41 +244,67 @@ export async function generateDevotionalPDF({ verse, dev, dateLabel }) {
     y += gap - 2;
   };
 
-  const cardSection = (title, text) => {
+  const drawIcon = (kind, cx, cy) => {
+    doc.setDrawColor(...gold);
+    doc.setFillColor(...gold);
+    doc.setLineWidth(0.55);
+    if (kind === 'heart') {
+      doc.circle(cx - 1.9, cy - 1.2, 2.0, 'S');
+      doc.circle(cx + 1.9, cy - 1.2, 2.0, 'S');
+      doc.line(cx - 3.7, cy - 0.4, cx, cy + 4.2);
+      doc.line(cx + 3.7, cy - 0.4, cx, cy + 4.2);
+    } else if (kind === 'sun') {
+      doc.circle(cx, cy, 2.1, 'S');
+      for (let i = 0; i < 8; i += 1) {
+        const a = (Math.PI / 4) * i;
+        doc.line(cx + Math.cos(a) * 3.1, cy + Math.sin(a) * 3.1, cx + Math.cos(a) * 4.4, cy + Math.sin(a) * 4.4);
+      }
+    } else {
+      doc.setLineWidth(0.9);
+      doc.line(cx, cy - 4.6, cx, cy + 4.6);
+      doc.line(cx - 3.0, cy - 1.6, cx + 3.0, cy - 1.6);
+    }
+  };
+
+  const cardSection = (title, text, icon) => {
     if (!text?.trim()) return;
-    const innerWidth = maxWidth - 14;
+    const innerWidth = maxWidth - 22;
     doc.setFont('times', 'normal');
     doc.setFontSize(12.5);
     const paragraphs = String(text).split(/\n+/).filter(Boolean)
       .map((para) => doc.splitTextToSize(para, innerWidth));
     const lineCount = paragraphs.reduce((sum, lines) => sum + lines.length, 0);
-    const cardHeight = 13 + lineCount * 6.8 + (paragraphs.length - 1) * 3 + 6;
-    ensureSpace(cardHeight + 5);
+    const cardHeight = 13.5 + lineCount * 6.5 + (paragraphs.length - 1) * 2.5 + 5.5;
+    ensureSpace(cardHeight + 6);
+    const cardY = y;
     // fundo do card
-    doc.setFillColor(255, 252, 244);
-    doc.setDrawColor(...goldSoft);
-    doc.setLineWidth(0.45);
-    doc.roundedRect(margin - 4, y - 6, maxWidth + 8, cardHeight, 4, 4, 'FD');
-    // faixa dourada lateral
-    doc.setFillColor(...gold);
-    doc.roundedRect(margin - 4, y - 6, 2.2, cardHeight, 1, 1, 'F');
-    let cy = y + 1;
+    doc.setFillColor(255, 253, 247);
+    doc.setDrawColor(216, 190, 150);
+    doc.setLineWidth(0.5);
+    doc.roundedRect(margin - 5, cardY, maxWidth + 10, cardHeight, 5, 5, 'FD');
+    // etiqueta marrom no topo do card
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(11.5);
-    doc.setTextColor(...gold);
-    doc.text(title.toUpperCase(), margin + 3, cy);
-    cy += 7.5;
+    doc.setFontSize(11);
+    const label = title.toUpperCase();
+    const pillW = doc.getTextWidth(label) + 14;
+    doc.setFillColor(146, 96, 52);
+    doc.roundedRect(margin + 3, cardY - 4.2, pillW, 8.4, 2.2, 2.2, 'F');
+    doc.setTextColor(255, 250, 240);
+    doc.text(label, margin + 3 + pillW / 2, cardY + 1.6, { align: 'center' });
+    // ícone à esquerda do texto
+    drawIcon(icon, margin + 6, cardY + 15);
+    let cy = cardY + 13.5;
     doc.setFont('times', 'normal');
     doc.setFontSize(12.5);
     doc.setTextColor(...ink);
     paragraphs.forEach((lines, pi) => {
       for (const line of lines) {
-        doc.text(line, margin + 3, cy);
-        cy += 6.8;
+        doc.text(line, margin + 14, cy);
+        cy += 6.5;
       }
-      if (pi < paragraphs.length - 1) cy += 3;
+      if (pi < paragraphs.length - 1) cy += 2.5;
     });
-    y += cardHeight + 5;
+    y = cardY + cardHeight + 6.5;
   };
 
   // Cruz dourada
@@ -300,9 +326,10 @@ export async function generateDevotionalPDF({ verse, dev, dateLabel }) {
   y += 3.5;
   centered(verse.ref, { font: 'helvetica', style: 'bold', size: 11, color: gold, gap: 7, lineHeight: 5.5 });
 
-  cardSection('Reflexão', dev?.reflexao);
-  cardSection('Para hoje', dev?.aplicacao);
-  cardSection('Oração', dev?.oracao);
+  y += 3;
+  cardSection('Reflexão', dev?.reflexao, 'heart');
+  cardSection('Para hoje', dev?.aplicacao, 'sun');
+  cardSection('Oração', dev?.oracao, 'hands');
 
   // Rodapé
   const total = doc.getNumberOfPages();
