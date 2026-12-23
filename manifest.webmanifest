@@ -34,10 +34,10 @@
     }
   ],
   "lang": "pt-BR",
-  "name": "Bíblia Exegese Pro",
+  "name": "Assistente Ministerial",
   "orientation": "portrait",
   "scope": ".",
-  "short_name": "Exegese Pro",
+  "short_name": "Assistente Ministerial",
   "start_url": ".",
   "theme_color": "#000000",
   "id": "."
