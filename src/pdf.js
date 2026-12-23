@@ -245,66 +245,95 @@ export async function generateDevotionalPDF({ verse, dev, dateLabel }) {
   };
 
   const drawIcon = (kind, cx, cy) => {
-    doc.setDrawColor(...gold);
-    doc.setFillColor(...gold);
-    doc.setLineWidth(0.55);
-    if (kind === 'heart') {
-      doc.circle(cx - 1.9, cy - 1.2, 2.0, 'S');
-      doc.circle(cx + 1.9, cy - 1.2, 2.0, 'S');
-      doc.line(cx - 3.7, cy - 0.4, cx, cy + 4.2);
-      doc.line(cx + 3.7, cy - 0.4, cx, cy + 4.2);
+    doc.setDrawColor(90, 96, 62);
+    doc.setLineWidth(0.6);
+    if (kind === 'book') {
+      // livro aberto
+      doc.lines([[5, -1.6], [5, 1.6]], cx - 10, cy - 4.5, [1, 1], 'S', false);
+      doc.lines([[-5, -1.6], [-5, 1.6]], cx + 10, cy - 4.5, [1, 1], 'S', false);
+      doc.line(cx - 10, cy - 4.5, cx - 10, cy + 4.5);
+      doc.line(cx + 10, cy - 4.5, cx + 10, cy + 4.5);
+      doc.lines([[5, -1.6], [5, 1.6]], cx - 10, cy + 4.5, [1, 1], 'S', false);
+      doc.lines([[-5, -1.6], [-5, 1.6]], cx + 10, cy + 4.5, [1, 1], 'S', false);
+      doc.line(cx, cy - 6.1, cx, cy + 6.1);
+      doc.setLineWidth(0.35);
+      doc.line(cx - 8, cy - 1.5, cx - 2, cy - 3);
+      doc.line(cx - 8, cy + 1, cx - 2, cy - 0.5);
+      doc.line(cx + 2, cy - 3, cx + 8, cy - 1.5);
+      doc.line(cx + 2, cy - 0.5, cx + 8, cy + 1);
     } else if (kind === 'sun') {
-      doc.circle(cx, cy, 2.1, 'S');
+      doc.circle(cx, cy, 3.4, 'S');
       for (let i = 0; i < 8; i += 1) {
         const a = (Math.PI / 4) * i;
-        doc.line(cx + Math.cos(a) * 3.1, cy + Math.sin(a) * 3.1, cx + Math.cos(a) * 4.4, cy + Math.sin(a) * 4.4);
+        doc.line(cx + Math.cos(a) * 5, cy + Math.sin(a) * 5, cx + Math.cos(a) * 7.2, cy + Math.sin(a) * 7.2);
       }
     } else {
-      doc.setLineWidth(0.9);
-      doc.line(cx, cy - 4.6, cx, cy + 4.6);
-      doc.line(cx - 3.0, cy - 1.6, cx + 3.0, cy - 1.6);
+      // cruz com raios
+      doc.setLineWidth(1.0);
+      doc.line(cx, cy - 7, cx, cy + 7);
+      doc.line(cx - 4.4, cy - 2.6, cx + 4.4, cy - 2.6);
+      doc.setLineWidth(0.4);
+      doc.line(cx - 7.5, cy - 6.5, cx - 6, cy - 5);
+      doc.line(cx + 7.5, cy - 6.5, cx + 6, cy - 5);
+      doc.line(cx - 8.5, cy - 1, cx - 6.6, cy - 1);
+      doc.line(cx + 8.5, cy - 1, cx + 6.6, cy - 1);
     }
   };
 
-  const cardSection = (title, text, icon) => {
+  const cardSection = (num, title, keyword, text, icon, last = false) => {
     if (!text?.trim()) return;
-    const innerWidth = maxWidth - 22;
+    const textX = margin + 34;
+    const innerWidth = W - margin - textX;
     doc.setFont('times', 'normal');
-    doc.setFontSize(12.5);
+    doc.setFontSize(12);
     const paragraphs = String(text).split(/\n+/).filter(Boolean)
       .map((para) => doc.splitTextToSize(para, innerWidth));
     const lineCount = paragraphs.reduce((sum, lines) => sum + lines.length, 0);
-    const cardHeight = 13.5 + lineCount * 6.5 + (paragraphs.length - 1) * 2.5 + 5.5;
-    ensureSpace(cardHeight + 6);
-    const cardY = y;
-    // fundo do card
-    doc.setFillColor(255, 253, 247);
-    doc.setDrawColor(216, 190, 150);
-    doc.setLineWidth(0.5);
-    doc.roundedRect(margin - 5, cardY, maxWidth + 10, cardHeight, 5, 5, 'FD');
-    // etiqueta marrom no topo do card
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(11);
-    const label = title.toUpperCase();
-    const pillW = doc.getTextWidth(label) + 14;
-    doc.setFillColor(146, 96, 52);
-    doc.roundedRect(margin + 3, cardY - 4.2, pillW, 8.4, 2.2, 2.2, 'F');
-    doc.setTextColor(255, 250, 240);
-    doc.text(label, margin + 3 + pillW / 2, cardY + 1.6, { align: 'center' });
-    // ícone à esquerda do texto
-    drawIcon(icon, margin + 6, cardY + 15);
-    let cy = cardY + 13.5;
-    doc.setFont('times', 'normal');
+    const blockHeight = Math.max(30, 16 + lineCount * 6.2 + (paragraphs.length - 1) * 2.5);
+    ensureSpace(blockHeight + 6);
+    const top = y;
+    // ícone grande à esquerda
+    drawIcon(icon, margin + 11, top + 13);
+    // número + linha vertical
+    doc.setFont('times', 'italic');
+    doc.setFontSize(13);
+    doc.setTextColor(160, 92, 48);
+    doc.text(num, textX - 11, top + 5.5);
+    doc.setDrawColor(196, 178, 148);
+    doc.setLineWidth(0.45);
+    doc.line(textX - 4.5, top + 1, textX - 4.5, top + blockHeight - 4);
+    // título
+    doc.setFont('times', 'bold');
+    doc.setFontSize(15);
+    doc.setTextColor(52, 58, 36);
+    doc.text(title.toUpperCase(), textX, top + 5.5);
+    // palavra-chave com marca-texto verde
+    doc.setFont('times', 'italic');
     doc.setFontSize(12.5);
+    const kwWidth = doc.getTextWidth(keyword) + 7;
+    doc.setFillColor(205, 216, 178);
+    doc.roundedRect(textX - 2, top + 8.2, kwWidth, 6.4, 3, 3, 'F');
+    doc.setTextColor(74, 84, 48);
+    doc.text(keyword, textX + 1.5, top + 13);
+    // texto
+    let cy = top + 20.5;
+    doc.setFont('times', 'normal');
+    doc.setFontSize(12);
     doc.setTextColor(...ink);
     paragraphs.forEach((lines, pi) => {
       for (const line of lines) {
-        doc.text(line, margin + 14, cy);
-        cy += 6.5;
+        doc.text(line, textX, cy);
+        cy += 6.2;
       }
       if (pi < paragraphs.length - 1) cy += 2.5;
     });
-    y = cardY + cardHeight + 6.5;
+    y = top + blockHeight;
+    if (!last) {
+      doc.setDrawColor(216, 196, 164);
+      doc.setLineWidth(0.4);
+      doc.line(margin + 2, y + 1.5, W - margin - 2, y + 1.5);
+      y += 7;
+    }
   };
 
   // Cruz dourada
@@ -326,10 +355,10 @@ export async function generateDevotionalPDF({ verse, dev, dateLabel }) {
   y += 3.5;
   centered(verse.ref, { font: 'helvetica', style: 'bold', size: 11, color: gold, gap: 7, lineHeight: 5.5 });
 
-  y += 3;
-  cardSection('Reflexão', dev?.reflexao, 'heart');
-  cardSection('Para hoje', dev?.aplicacao, 'sun');
-  cardSection('Oração', dev?.oracao, 'hands');
+  y += 2;
+  cardSection('01.', 'Reflexão', 'Meditação', dev?.reflexao, 'book');
+  cardSection('02.', 'Para hoje', 'Aplicação', dev?.aplicacao, 'sun');
+  cardSection('03.', 'Oração', 'Comunhão', dev?.oracao, 'cross', true);
 
   // Rodapé
   const total = doc.getNumberOfPages();
