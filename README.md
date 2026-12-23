@@ -26,6 +26,17 @@ servidor. Só sai do aparelho o texto que você enviar para a IA ao gerar algo.
 - **Planner ministerial** — agenda de compromissos, pedidos de oração (com
   marcação de respondido) e registro de visitas, tudo local; o arquivo de
   mensagens são os Esboços.
+- **Manual de Cerimônia** — como conduzir as cerimônias da Assembleia de
+  Deus: culto de ação de graças, velório (culto fúnebre), batismo nas águas,
+  apresentação de criança, consagração de obreiro, Santa Ceia, casamento,
+  noivado, aniversários da igreja e de obreiro, posse/transferência de pastor,
+  inauguração de templo, dedicação de casa, culto de missões, culto de
+  jovens/círculo de oração, formatura da EBD, culto de despedida e unção de
+  enfermos/visita a hospital. Cada cerimônia traz objetivo, base bíblica,
+  preparação, roteiro passo a passo, modelos de fala do dirigente, hinos
+  sugeridos da Harpa Cristã e cuidados pastorais. Busca, favoritos, PDF e
+  compartilhamento; conteúdo no app, funciona offline. Cada igreja/campo tem
+  seus usos — a orientação do pastor local prevalece.
 - **Livros da Bíblia** — os 66 livros com testamento e número de capítulos,
   busca, filtro Antigo/Novo Testamento e marcação de capítulos lidos.
 - **Exegese guiada** — crie estudos com referência, texto bíblico colado por

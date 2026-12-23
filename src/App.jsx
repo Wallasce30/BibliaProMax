@@ -12,6 +12,7 @@ import {
 import { generateSermonPDF } from './pdf.js';
 import { POSTER_FORMATS, POSTER_STYLES, drawPoster } from './poster.js';
 import { AskAI, BibleReader, Dictionary, MicButton, Planner } from './features.jsx';
+import { Ceremonies } from './ceremonies.jsx';
 
 /* ---------- persistência local (tudo fica no dispositivo) ---------- */
 
@@ -57,6 +58,7 @@ const TABS = [
 const MORE_TABS = [
   { id: 'livros', label: 'Livros da Bíblia', icon: '📚', hint: '66 livros e capítulos lidos' },
   { id: 'exegese', label: 'Exegese guiada', icon: '🔍', hint: 'Estudos com ajuda da IA' },
+  { id: 'cerimonias', label: 'Manual de Cerimônia', icon: '🕊️', hint: 'Batismo, Santa Ceia, velório e mais' },
   { id: 'dicionario', label: 'Dicionário bíblico', icon: '📚', hint: 'Termos, pessoas e lugares' },
   { id: 'agenda', label: 'Planner ministerial', icon: '🗂️', hint: 'Agenda, orações e visitas' },
   { id: 'plano', label: 'Plano de leitura', icon: '🗓️', hint: 'Novo Testamento em 90 dias' },
@@ -133,6 +135,7 @@ export default function App() {
             onSermon={(reference) => { setAiPrefill({ baseText: reference, nonce: Date.now() }); go('ia'); }}
           />
         )}
+        {tab === 'cerimonias' && <Ceremonies />}
         {tab === 'dicionario' && <Dictionary aiSettings={aiSettings} />}
         {tab === 'agenda' && <Planner go={go} />}
         {tab === 'livros' && (
@@ -269,6 +272,7 @@ function Dashboard({ studies, sermons, plan, planDone, totalRead, go, openStudy,
           <button type="button" className="btn" onClick={() => go('biblia')}>📖 Ler a Bíblia (ARC, ARA, NVI)</button>
           <button type="button" className="btn" onClick={() => go('dicionario')}>📚 Dicionário bíblico</button>
           <button type="button" className="btn" onClick={() => go('agenda')}>🗂️ Planner ministerial</button>
+          <button type="button" className="btn" onClick={() => go('cerimonias')}>🕊️ Manual de Cerimônia</button>
           <button type="button" className="btn" onClick={() => go('livros')}>📚 Marcar capítulos lidos</button>
         </div>
       </section>
