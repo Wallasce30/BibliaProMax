@@ -174,3 +174,128 @@ export async function generateCeremonyPDF(ceremony) {
 
   doc.save(`cerimonia-${slug(ceremony.title)}.pdf`);
 }
+
+/* ---------- devocional do dia em PDF (para compartilhar) ---------- */
+
+export async function generateDevotionalPDF({ verse, dev, dateLabel }) {
+  const { jsPDF } = await import('jspdf');
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const W = doc.internal.pageSize.getWidth();
+  const H = doc.internal.pageSize.getHeight();
+  const margin = 20;
+  const maxWidth = W - margin * 2;
+  const cream = [251, 246, 234];
+  const gold = [168, 124, 32];
+  const goldSoft = [232, 201, 138];
+  const ink = [43, 34, 20];
+  const muted = [110, 96, 70];
+
+  const paintPage = () => {
+    doc.setFillColor(...cream);
+    doc.rect(0, 0, W, H, 'F');
+    doc.setDrawColor(...goldSoft);
+    doc.setLineWidth(0.6);
+    doc.roundedRect(10, 10, W - 20, H - 20, 4, 4, 'S');
+    doc.setLineWidth(0.25);
+    doc.roundedRect(12.5, 12.5, W - 25, H - 25, 3, 3, 'S');
+  };
+
+  paintPage();
+  let y = 30;
+
+  const ensureSpace = (needed) => {
+    if (y + needed > H - 26) {
+      doc.addPage();
+      paintPage();
+      y = 30;
+    }
+  };
+
+  const centered = (text, { font = 'times', style = 'normal', size = 12, color = ink, gap = 3, lineHeight = 6 } = {}) => {
+    if (!text?.trim()) return;
+    doc.setFont(font, style);
+    doc.setFontSize(size);
+    doc.setTextColor(...color);
+    for (const paragraph of String(text).split('\n')) {
+      const lines = doc.splitTextToSize(paragraph || ' ', maxWidth - 8);
+      for (const line of lines) {
+        ensureSpace(lineHeight);
+        doc.text(line, W / 2, y, { align: 'center' });
+        y += lineHeight;
+      }
+    }
+    y += gap;
+  };
+
+  const body = (text, { size = 11.5, gap = 4, lineHeight = 6.1 } = {}) => {
+    if (!text?.trim()) return;
+    doc.setFont('times', 'normal');
+    doc.setFontSize(size);
+    doc.setTextColor(...ink);
+    for (const paragraph of String(text).split(/\n+/).filter(Boolean)) {
+      const lines = doc.splitTextToSize(paragraph, maxWidth);
+      for (const line of lines) {
+        ensureSpace(lineHeight);
+        doc.text(line, margin, y);
+        y += lineHeight;
+      }
+      y += 2;
+    }
+    y += gap - 2;
+  };
+
+  const sectionTitle = (text) => {
+    ensureSpace(12);
+    y += 2;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10.5);
+    doc.setTextColor(...gold);
+    doc.text(text.toUpperCase(), margin, y);
+    y += 6.5;
+  };
+
+  // Cruz dourada
+  doc.setDrawColor(...gold);
+  doc.setLineWidth(1.1);
+  doc.line(W / 2, y - 8, W / 2, y + 2);
+  doc.line(W / 2 - 3.4, y - 4.6, W / 2 + 3.4, y - 4.6);
+  y += 9;
+
+  centered('DEVOCIONAL DO DIA', { font: 'helvetica', style: 'bold', size: 10, color: gold, gap: 1, lineHeight: 5 });
+  if (dateLabel) centered(dateLabel, { font: 'helvetica', size: 9, color: muted, gap: 5, lineHeight: 4.5 });
+  if (dev?.titulo) centered(dev.titulo, { style: 'bold', size: 21, gap: 6, lineHeight: 9 });
+
+  // Versículo em destaque
+  centered(`“${verse.text}”`, { style: 'italic', size: 15, gap: 3, lineHeight: 7.6 });
+  doc.setDrawColor(...gold);
+  doc.setLineWidth(0.7);
+  doc.line(W / 2 - 12, y - 2, W / 2 + 12, y - 2);
+  y += 3.5;
+  centered(verse.ref, { font: 'helvetica', style: 'bold', size: 11, color: gold, gap: 7, lineHeight: 5.5 });
+
+  if (dev?.reflexao) {
+    sectionTitle('Reflexão');
+    body(dev.reflexao);
+  }
+  if (dev?.aplicacao) {
+    sectionTitle('Para hoje');
+    body(dev.aplicacao);
+  }
+  if (dev?.oracao) {
+    sectionTitle('Oração');
+    body(dev.oracao);
+  }
+
+  // Rodapé
+  const total = doc.getNumberOfPages();
+  for (let i = 1; i <= total; i += 1) {
+    doc.setPage(i);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(...muted);
+    doc.text('Assistente Ministerial — devocional diário', W / 2, H - 17, { align: 'center' });
+  }
+
+  const filename = `devocional-${slug(verse.ref)}.pdf`;
+  return { blob: doc.output('blob'), filename };
+}

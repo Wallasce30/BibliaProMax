@@ -11,7 +11,7 @@ import {
   normalizeDevotional,
   sermonPrompt,
 } from './ai.js';
-import { generateSermonPDF } from './pdf.js';
+import { generateDevotionalPDF, generateSermonPDF } from './pdf.js';
 import {
   LOGO_MODES, LOGO_POSITIONS, POSTER_FORMATS, POSTER_STYLES, drawPoster, prepareLogo,
 } from './poster.js';
@@ -384,6 +384,7 @@ function Devotional({ verse, aiSettings, onClose }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   async function generate() {
     setLoading(true);
@@ -413,16 +414,58 @@ function Devotional({ verse, aiSettings, onClose }) {
     '— Assistente Ministerial',
   ].join('\n');
 
-  async function share() {
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'Devocional do dia', text: shareText });
-        return;
-      } catch {
-        /* usuário cancelou ou o aparelho recusou: cai para copiar */
+  async function makePdfFile() {
+    const dateLabel = new Date().toLocaleDateString('pt-BR', {
+      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+    });
+    const { blob, filename } = await generateDevotionalPDF({ verse, dev, dateLabel });
+    return new File([blob], filename, { type: 'application/pdf' });
+  }
+
+  async function sharePdf() {
+    setPdfBusy(true);
+    setError('');
+    try {
+      const file = await makePdfFile();
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({
+          title: 'Devocional do dia',
+          text: `Devocional do dia — ${verse.ref}`,
+          files: [file],
+        });
+      } else {
+        downloadFile(file);
       }
+    } catch (err) {
+      if (err?.name !== 'AbortError') {
+        setError('Não consegui gerar o PDF agora. Tente de novo em instantes.');
+      }
+    } finally {
+      setPdfBusy(false);
     }
-    copy();
+  }
+
+  function downloadFile(file) {
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = file.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
+  async function downloadPdf() {
+    setPdfBusy(true);
+    setError('');
+    try {
+      downloadFile(await makePdfFile());
+    } catch {
+      setError('Não consegui gerar o PDF agora. Tente de novo em instantes.');
+    } finally {
+      setPdfBusy(false);
+    }
   }
 
   async function copy() {
@@ -434,9 +477,6 @@ function Devotional({ verse, aiSettings, onClose }) {
       setError('Não consegui copiar automaticamente neste aparelho.');
     }
   }
-
-  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
-  const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent('https://wallasce30.github.io/BibliaProMax/')}&quote=${encodeURIComponent(shareText)}`;
 
   return (
     <div className="devotional-overlay" role="dialog" aria-modal="true" aria-label="Devocional do dia" onClick={onClose}>
@@ -470,15 +510,12 @@ function Devotional({ verse, aiSettings, onClose }) {
         )}
 
         <div className="devotional-actions">
-          <button type="button" className="btn primary" onClick={share}>
-            <Icon name="share" size={16} /> Compartilhar
+          <button type="button" className="btn primary" onClick={sharePdf} disabled={pdfBusy}>
+            <Icon name="share" size={16} /> {pdfBusy ? 'Gerando PDF…' : 'Compartilhar PDF'}
           </button>
-          <a className="btn" href={whatsappUrl} target="_blank" rel="noreferrer">
-            <Icon name="message" size={16} /> WhatsApp
-          </a>
-          <a className="btn" href={facebookUrl} target="_blank" rel="noreferrer">
-            <Icon name="share" size={16} /> Facebook
-          </a>
+          <button type="button" className="btn" onClick={downloadPdf} disabled={pdfBusy}>
+            <Icon name="download" size={16} /> Baixar PDF
+          </button>
           <button type="button" className="btn" onClick={copy}>
             <Icon name={copied ? 'check' : 'copy'} size={16} /> {copied ? 'Copiado!' : 'Copiar texto'}
           </button>
@@ -486,7 +523,7 @@ function Devotional({ verse, aiSettings, onClose }) {
         <button type="button" className="btn devotional-regen" onClick={generate} disabled={loading}>
           <Icon name="sparkles" size={16} /> {loading ? 'Gerando nova reflexão…' : 'Gerar outra reflexão com IA'}
         </button>
-        <p className="muted small">No botão Compartilhar você escolhe o aplicativo — WhatsApp, Instagram, Facebook e outros. Para o Instagram, também pode copiar o texto e colar na legenda ou no story.</p>
+        <p className="muted small">O devocional vai em PDF, com fundo neutro e detalhes dourados. Em Compartilhar PDF você escolhe o aplicativo — WhatsApp, Instagram, Facebook e outros.</p>
       </div>
     </div>
   );
