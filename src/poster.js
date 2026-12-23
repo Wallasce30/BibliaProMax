@@ -40,6 +40,19 @@ export const POSTER_STYLES = [
   },
 ];
 
+export const LOGO_POSITIONS = [
+  { id: 'topo-centro', label: 'Topo (centro)' },
+  { id: 'topo-esquerda', label: 'Canto superior esquerdo' },
+  { id: 'topo-direita', label: 'Canto superior direito' },
+  { id: 'rodape-centro', label: 'Rodapé (centro)' },
+];
+
+export const LOGO_MODES = [
+  { id: 'circulo', label: 'Selo circular (recorta em círculo)' },
+  { id: 'transparente', label: 'Fundo transparente (remove o branco)' },
+  { id: 'original', label: 'Original (como veio)' },
+];
+
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -217,6 +230,138 @@ function drawPhoto(ctx, img, x, y, w, h, { zoom = 1, posX = 50, posY = 50, accen
   ctx.stroke();
 }
 
+
+/* ---------- logomarca da igreja ---------- */
+
+/* Prepara a logo anexada para o cartaz (canvas até ~512px):
+ * - apara bordas brancas/transparentes;
+ * - modo "circulo": recorta em círculo (selo) — ideal para logo circular
+ *   com fundo branco quadrado, como a da maioria das igrejas;
+ * - modo "transparente": pixels quase brancos viram transparentes, com
+ *   transição suave na borda (se já houver transparência, ela é mantida);
+ * - modo "original": só apara as bordas.
+ * Retorna um canvas pronto para desenhar e para salvar em dataURL. */
+export function prepareLogo(img, mode = 'circulo', max = 512) {
+  const iw = img.naturalWidth || img.width;
+  const ih = img.naturalHeight || img.height;
+  if (!iw || !ih) return null;
+  const scale = Math.min(1, max / Math.max(iw, ih));
+  const w = Math.max(1, Math.round(iw * scale));
+  const h = Math.max(1, Math.round(ih * scale));
+  const src = document.createElement('canvas');
+  src.width = w; src.height = h;
+  const sctx = src.getContext('2d', { willReadFrequently: true });
+  sctx.drawImage(img, 0, 0, w, h);
+
+  let data;
+  try {
+    data = sctx.getImageData(0, 0, w, h);
+  } catch {
+    return src; // sem acesso aos pixels: usa como veio
+  }
+  const px = data.data;
+  const isBorder = (i) => px[i + 3] < 16
+    || (px[i] > 242 && px[i + 1] > 242 && px[i + 2] > 242);
+
+  // Limpa o fundo conectado às bordas (branco/cinza claro uniforme, ex.:
+  // faixa de print de tela no topo da logo) sem tocar no miolo da logo —
+  // o disco branco interno de um selo é cercado pelo anel e fica intacto.
+  const bgLike = (i) => {
+    if (px[i + 3] < 16) return true;
+    const mx = Math.max(px[i], px[i + 1], px[i + 2]);
+    const mn = Math.min(px[i], px[i + 1], px[i + 2]);
+    return mn > 175 && mx - mn < 28;
+  };
+  const visited = new Uint8Array(w * h);
+  const stack = [];
+  for (let x = 0; x < w; x += 1) { stack.push(x, (h - 1) * w + x); }
+  for (let y = 0; y < h; y += 1) { stack.push(y * w, y * w + w - 1); }
+  while (stack.length) {
+    const idx = stack.pop();
+    if (visited[idx]) continue;
+    visited[idx] = 1;
+    const i = idx * 4;
+    if (!bgLike(i)) continue;
+    px[i] = 255; px[i + 1] = 255; px[i + 2] = 255; px[i + 3] = 255;
+    const x = idx % w; const y = (idx - x) / w;
+    if (x > 0) stack.push(idx - 1);
+    if (x < w - 1) stack.push(idx + 1);
+    if (y > 0) stack.push(idx - w);
+    if (y < h - 1) stack.push(idx + w);
+  }
+  sctx.putImageData(data, 0, 0);
+
+  // Caixa do conteúdo (ignora bordas brancas/transparentes e fileiras
+  // quase vazias, ex.: uma linha preta na borda de um print de tela).
+  const rowCount = new Array(h).fill(0);
+  const colCount = new Array(w).fill(0);
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      if (!isBorder((y * w + x) * 4)) { rowCount[y] += 1; colCount[x] += 1; }
+    }
+  }
+  const rowMin = Math.max(2, w * 0.01);
+  const colMin = Math.max(2, h * 0.01);
+  let minX = colCount.findIndex((c) => c >= colMin);
+  let minY = rowCount.findIndex((c) => c >= rowMin);
+  let maxX = w - 1 - [...colCount].reverse().findIndex((c) => c >= colMin);
+  let maxY = h - 1 - [...rowCount].reverse().findIndex((c) => c >= rowMin);
+  if (minX < 0) minX = 0;
+  if (minY < 0) minY = 0;
+  if (maxX < 0) { minX = 0; minY = 0; maxX = w - 1; maxY = h - 1; }
+  const cw = maxX - minX + 1;
+  const ch = maxY - minY + 1;
+
+  if (mode === 'transparente') {
+    // Branco -> transparente com rampa suave; cores e preto ficam.
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3] === 0) continue;
+      const whiteness = Math.min(px[i], px[i + 1], px[i + 2]);
+      const t = Math.min(1, Math.max(0, (248 - whiteness) / 56));
+      px[i + 3] = Math.round(px[i + 3] * t);
+    }
+    sctx.putImageData(data, 0, 0);
+  }
+
+  const out = document.createElement('canvas');
+  if (mode === 'circulo') {
+    const d = Math.min(cw, ch);
+    out.width = d; out.height = d;
+    const octx = out.getContext('2d');
+    octx.beginPath();
+    octx.arc(d / 2, d / 2, d / 2, 0, Math.PI * 2);
+    octx.clip();
+    octx.drawImage(src, minX + (cw - d) / 2, minY + (ch - d) / 2, d, d, 0, 0, d, d);
+  } else {
+    out.width = cw; out.height = ch;
+    out.getContext('2d').drawImage(src, minX, minY, cw, ch, 0, 0, cw, ch);
+  }
+  return out;
+}
+
+/* Desenha a logo já preparada. `sizePct` = largura em % da largura do
+ * cartaz. Posições de topo-centro/rodapé têm espaço reservado no layout
+ * (ver drawPoster); cantos são sobrepostos dentro da moldura. */
+function drawLogo(ctx, logo, W, H, u, { position, sizePct, topY, bottomY }) {
+  const iw = logo.naturalWidth || logo.width;
+  const ih = logo.naturalHeight || logo.height;
+  if (!iw || !ih) return;
+  const lw = W * (Math.min(45, Math.max(10, sizePct || 24)) / 100);
+  const lh = lw * (ih / iw);
+  const m = W * 0.055;
+  let x = (W - lw) / 2;
+  let y = topY;
+  if (position === 'topo-esquerda') { x = m; y = m; }
+  else if (position === 'topo-direita') { x = W - m - lw; y = m; }
+  else if (position === 'rodape-centro') { y = bottomY - lh; }
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.45)';
+  ctx.shadowBlur = 18 * u;
+  ctx.shadowOffsetY = 6 * u;
+  ctx.drawImage(logo, x, y, lw, lh);
+  ctx.restore();
+}
+
 export function formatPosterDate(dateValue) {
   if (!dateValue) return '';
   const [y, m, d] = dateValue.split('-').map(Number);
@@ -238,7 +383,7 @@ export function formatPosterTime(timeValue) {
 /* Desenha o cartaz completo no canvas (tamanho real do formato).
  * Dois passos: mede os blocos de texto e dá à foto o espaço que sobra,
  * para nada ficar cortado em nenhum formato. */
-export function drawPoster(canvas, { form, style, format, photo, photoCutout = false }) {
+export function drawPoster(canvas, { form, style, format, photo, photoCutout = false, logo = null }) {
   const W = format.width;
   const H = format.height;
   canvas.width = W;
@@ -248,8 +393,23 @@ export function drawPoster(canvas, { form, style, format, photo, photoCutout = f
   const margin = 78 * u;
   const maxWidth = W - margin * 2;
   const tall = H / W > 1.3;
-  const topPad = (tall ? 120 : 58) * u;
-  const bottomPad = (tall ? 110 : 54) * u;
+  let topPad = (tall ? 120 : 58) * u;
+  let bottomPad = (tall ? 110 : 54) * u;
+
+  // Logomarca: topo-centro e rodapé reservam espaço para não cobrir textos.
+  const logoPos = form.logoPosicao || 'topo-centro';
+  let logoH = 0;
+  if (logo) {
+    const liw = logo.naturalWidth || logo.width;
+    const lih = logo.naturalHeight || logo.height;
+    if (liw && lih) {
+      logoH = W * (Math.min(45, Math.max(10, form.logoTamanho || 24)) / 100) * (lih / liw);
+    }
+  }
+  const logoTopY = (tall ? 64 : 40) * u;
+  const logoBottomY = H - (tall ? 64 : 40) * u;
+  if (logoH && logoPos === 'topo-centro') topPad = logoTopY + logoH + 34 * u;
+  if (logoH && logoPos === 'rodape-centro') bottomPad = (H - logoBottomY) + logoH + 34 * u;
 
   drawBackground(ctx, W, H, style);
   ctx.textAlign = 'center';
@@ -415,5 +575,12 @@ export function drawPoster(canvas, { form, style, format, photo, photoCutout = f
       ctx.fillText(line, W / 2, y);
       y += place.size * 1.3;
     }
+  }
+
+  if (logo && logoH) {
+    drawLogo(ctx, logo, W, H, u, {
+      position: logoPos, sizePct: form.logoTamanho || 24,
+      topY: logoTopY, bottomY: logoBottomY,
+    });
   }
 }

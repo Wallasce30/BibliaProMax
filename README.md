@@ -59,8 +59,12 @@ servidor. Só sai do aparelho o texto que você enviar para a IA ao gerar algo.
   dourado, azul profundo, vinho, verde esmeralda, amanhecer e branco clean) e
   3 formatos (post quadrado 1080×1080, story 1080×1920 e cartaz A4).
   Enquadramento ajustável por formato: zoom de 0,5x a 3x (abaixo de 1 a foto
-  aparece inteira), posição horizontal/vertical e arrastar a foto direto na
-  prévia. Prévia ao vivo, download em PNG e compartilhamento. A foto é
+  aparece inteira), posição horizontal/vertical, arrastar a foto direto na
+  prévia e pinçar com dois dedos para zoom. **Logomarca da igreja** opcional
+  no cartaz (topo centro, cantos superiores ou rodapé, com tamanho
+  ajustável): tratamento em selo circular, fundo transparente (remove o
+  branco) ou original; a logo fica salva no aparelho (até ~512px) para
+  reaproveitar, com botão para apagar. Prévia ao vivo, download em PNG e compartilhamento. A foto é
   processada só no dispositivo e não fica salva: o recorte usa o MediaPipe
   Image Segmenter (Google, Apache-2.0), baixado sob demanda via CDN na
   primeira utilização (poucos MB, depois fica em cache); a foto em si nunca

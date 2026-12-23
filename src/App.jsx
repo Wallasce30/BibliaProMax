@@ -10,7 +10,9 @@ import {
   sermonPrompt,
 } from './ai.js';
 import { generateSermonPDF } from './pdf.js';
-import { POSTER_FORMATS, POSTER_STYLES, drawPoster } from './poster.js';
+import {
+  LOGO_MODES, LOGO_POSITIONS, POSTER_FORMATS, POSTER_STYLES, drawPoster, prepareLogo,
+} from './poster.js';
 import { AskAI, BibleReader, Dictionary, MicButton, Planner } from './features.jsx';
 import { Ceremonies } from './ceremonies.jsx';
 
@@ -1231,6 +1233,9 @@ const DEFAULT_POSTER = {
   estilo: 'preto-dourado',
   formato: 'quadrado',
   recortarFundo: true,
+  logoPosicao: 'topo-centro',
+  logoTamanho: 24,
+  logoModo: 'circulo',
   // Enquadramento da foto guardado POR FORMATO (zoom/posX/posY),
   // para o ajuste do post quadrado não quebrar o A4 e vice-versa.
   ajustes: {
@@ -1248,6 +1253,11 @@ function PosterStudio() {
   const [useCutout, setUseCutout] = useState(true);
   const [cutting, setCutting] = useState(''); // mensagem de progresso do recorte
   const [photoName, setPhotoName] = useState('');
+  // Logomarca da igreja: fica SALVA no aparelho (dataURL até ~512px)
+  // para reaproveitar nos próximos cartazes. A foto do pregador não salva.
+  const [logoData, setLogoData] = useLocalStorage('bep:posterLogo', '');
+  const [logoImg, setLogoImg] = useState(null); // HTMLImageElement da logo salva
+  const [logoPrepared, setLogoPrepared] = useState(null); // canvas tratado
   const [error, setError] = useState('');
   const canvasRef = useRef(null);
   const photoUrlRef = useRef(null);
@@ -1279,6 +1289,19 @@ function PosterStudio() {
   };
 
   const activePhoto = useCutout && cutout ? cutout : photo;
+
+  useEffect(() => {
+    if (!logoData) { setLogoImg(null); return undefined; }
+    const img = new Image();
+    img.onload = () => setLogoImg(img);
+    img.onerror = () => setLogoImg(null);
+    img.src = logoData;
+    return undefined;
+  }, [logoData]);
+
+  useEffect(() => {
+    setLogoPrepared(logoImg ? prepareLogo(logoImg, form.logoModo || 'circulo') : null);
+  }, [logoImg, form.logoModo]);
   const drawForm = { ...form, zoom: ajuste.zoom, posX: ajuste.posX, posY: ajuste.posY };
 
   useEffect(() => {
@@ -1286,10 +1309,11 @@ function PosterStudio() {
       drawPoster(canvasRef.current, {
         form: drawForm, style, format,
         photo: activePhoto, photoCutout: Boolean(useCutout && cutout),
+        logo: logoPrepared,
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form, style, format, activePhoto, useCutout, cutout]);
+  }, [form, style, format, activePhoto, useCutout, cutout, logoPrepared]);
 
   useEffect(() => () => {
     if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
@@ -1344,6 +1368,32 @@ function PosterStudio() {
     setCutting('');
   };
 
+  const onLogo = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setError('Escolha um arquivo de imagem (JPG ou PNG) para a logomarca.');
+      return;
+    }
+    setError('');
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      // Reduz para no máximo 512px antes de salvar (não estoura o aparelho).
+      const prepared = prepareLogo(img, 'original');
+      if (prepared) setLogoData(prepared.toDataURL('image/png'));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      setError('Não consegui abrir essa imagem. Tente outra logomarca.');
+    };
+    img.src = url;
+  };
+
+  const removeLogo = () => { setLogoData(''); setLogoImg(null); setLogoPrepared(null); };
+
   const fileName = () => {
     const base = (form.tema || 'cartaz-culto')
       .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -1356,6 +1406,7 @@ function PosterStudio() {
     drawPoster(canvasRef.current, {
       form: drawForm, style, format,
       photo: activePhoto, photoCutout: Boolean(useCutout && cutout),
+      logo: logoPrepared,
     });
     canvasRef.current.toBlob(resolve, 'image/png');
   });
@@ -1529,6 +1580,48 @@ function PosterStudio() {
               Dica: na prévia, <strong>arraste a foto com um dedo</strong> para mover e
               <strong>pinçe com dois dedos</strong> para aumentar ou diminuir. O ajuste fica guardado para cada formato (quadrado, story e A4).
             </p>
+          </>
+        )}
+
+        <label>
+          Logomarca da igreja (opcional — fica salva no aparelho)
+          <input type="file" accept="image/jpeg,image/png,image/*" onChange={onLogo} />
+        </label>
+        {logoData && (
+          <>
+            <p className="note">
+              Logomarca salva neste aparelho e usada nos cartazes.{' '}
+              <button type="button" className="btn ghost" onClick={removeLogo}>
+                Apagar logomarca
+              </button>
+            </p>
+            <div className="form-grid">
+              <label>
+                Posição da logomarca
+                <select value={form.logoPosicao || 'topo-centro'}
+                  onChange={(e) => set('logoPosicao', e.target.value)}>
+                  {LOGO_POSITIONS.map((pos) => (
+                    <option key={pos.id} value={pos.id}>{pos.label}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Tratamento da logomarca
+                <select value={form.logoModo || 'circulo'}
+                  onChange={(e) => set('logoModo', e.target.value)}>
+                  {LOGO_MODES.map((m) => (
+                    <option key={m.id} value={m.id}>{m.label}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <label>
+              Tamanho da logomarca
+              <input
+                type="range" min="10" max="45" step="1" value={form.logoTamanho || 24}
+                onChange={(e) => set('logoTamanho', Number(e.target.value))}
+              />
+            </label>
           </>
         )}
 
