@@ -269,7 +269,7 @@ function Dashboard({ studies, sermons, plan, planDone, totalRead, go, openStudy,
           <button type="button" className="btn" onClick={() => go('exegese')}>🔍 Novo estudo de exegese</button>
           <button type="button" className="btn" onClick={() => go('ia')}>✨ Gerar esboço com IA</button>
           <button type="button" className="btn" onClick={() => go('esbocos')}>🎙️ Novo esboço de sermão</button>
-          <button type="button" className="btn" onClick={() => go('biblia')}>📖 Ler a Bíblia (ARC, ARA, NVI)</button>
+          <button type="button" className="btn" onClick={() => go('biblia')}>📖 Ler a Bíblia (ARC e ARA)</button>
           <button type="button" className="btn" onClick={() => go('dicionario')}>📚 Dicionário bíblico</button>
           <button type="button" className="btn" onClick={() => go('agenda')}>🗂️ Planner ministerial</button>
           <button type="button" className="btn" onClick={() => go('cerimonias')}>🕊️ Manual de Cerimônia</button>
@@ -302,7 +302,7 @@ function Dashboard({ studies, sermons, plan, planDone, totalRead, go, openStudy,
       <p className="note">
         Tudo o que você cria aqui fica salvo apenas neste dispositivo. Só sai daqui o texto que
         você enviar para a IA ao gerar um esboço ou análise. Na aba Bíblia, os textos (ARC, ARA
-        e NVI) são carregados pela internet e os capítulos lidos ficam salvos para reler offline.
+        e ARA) são carregados pela internet e os capítulos lidos ficam salvos para reler offline.
       </p>
     </>
   );

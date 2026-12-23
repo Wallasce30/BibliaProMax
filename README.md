@@ -9,7 +9,7 @@ servidor. Só sai do aparelho o texto que você enviar para a IA ao gerar algo.
 
 - **Início** — versículo do dia, resumo (estudos, esboços, capítulos lidos e
   progresso do plano), leitura de hoje e atalhos.
-- **Bíblia completa** — leitura em três versões: **ARC, ARA e NVI** (textos
+- **Bíblia completa** — leitura em duas versões: **ARC e ARA** (textos
   carregados pela API pública [Bolls](https://bolls.life); capítulos lidos
   ficam em cache no dispositivo para reler offline). Navegação por livro e
   capítulo, busca dentro do capítulo, marcação de versículos com 5 cores,
@@ -99,7 +99,7 @@ gera algo. Você pode apagá-la a qualquer momento na mesma tela.
 
 ## Limitações
 
-- Os textos bíblicos (ARC, ARA, NVI) são fornecidos pela API pública Bolls e
+- Os textos bíblicos (ARC e ARA) são fornecidos pela API pública Bolls e
   precisam de internet na primeira leitura de cada capítulo (depois ficam em
   cache). Para uso comercial/venda, é preciso verificar as licenças das
   traduções com os detentores de direitos.
